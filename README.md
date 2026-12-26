@@ -7,8 +7,8 @@
 **Share Samsung TV Developer Mode across your local network — with built-in diagnostics, port scanning, and remote key inspection.**
 
 [![Build Tizen TPK](https://github.com/QuarkLabsHQ/Project-Mercury/actions/workflows/build-tpk.yml/badge.svg)](https://github.com/QuarkLabsHQ/Project-Mercury/actions/workflows/build-tpk.yml)
-![Platform](https://img.shields.io/badge/platform-Samsung%20Tizen%20TV%204.0--10%2B-8c9bb0)
-![Package](https://img.shields.io/badge/package-.tpk%20%28unsigned%29-222934)
+![Platform](https://img.shields.io/badge/platform-Samsung%20Tizen%20TV-8c9bb0)
+![Package](https://img.shields.io/badge/package-.tpk%20%28.NET%208%29-222934)
 ![License](https://img.shields.io/badge/license-MIT-113626)
 
 </div>
