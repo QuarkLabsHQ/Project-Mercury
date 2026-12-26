@@ -71,7 +71,6 @@ namespace ProjectMercury
             var settings = _webView.GetSettings();
             settings.JavaScriptEnabled = true;
             settings.LoadImageAutomatically = true;
-            settings.ForceZoom = false;
 
             _webView.SetWeight(1.0, 1.0);
             _window.AddResizeObject(_webView);
@@ -84,7 +83,6 @@ namespace ProjectMercury
 
             _window.Show();
             _webView.SetFocus(true);
-            _webView.SetScale(1.0, new Point { X = 0, Y = 0 });
             _webView.LoadUrl(_homeUrl);
         }
 
@@ -118,7 +116,6 @@ namespace ProjectMercury
         private void OnLoadFinished(object sender, EventArgs e)
         {
             _webView.SetFocus(true);
-            _webView.SetScale(1.0, new Point { X = 0, Y = 0 });
             EmitEvent("state", _proxy.GetStateJson());
             EmitEvent("systemInfo", BuildSystemInfoJson());
         }
