@@ -30,7 +30,7 @@ namespace ProjectMercury
             base.OnCreate();
 
             var resDir = Current.DirectoryInfo.Resource;
-            var indexPath = Path.Combine(resDir, "web", "index.html");
+            var indexPath = System.IO.Path.Combine(resDir, "web", "index.html");
             _homeUrl = new Uri(indexPath).AbsoluteUri;
 
             _proxy = new SdbProxyServer(Current.DirectoryInfo.Data);
@@ -285,7 +285,7 @@ namespace ProjectMercury
             try
             {
                 var dataPath = Current.DirectoryInfo.Data;
-                var root = Path.GetPathRoot(dataPath);
+                var root = System.IO.Path.GetPathRoot(dataPath);
                 if (!string.IsNullOrEmpty(root))
                 {
                     var di = new DriveInfo(root);

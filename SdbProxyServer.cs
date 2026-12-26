@@ -606,7 +606,7 @@ namespace ProjectMercury
                 }
 
                 var accepted = client;
-                Task.Run(() => HandleClientAsync(accepted, ct));
+                var ignored = Task.Run(() => HandleClientAsync(accepted, ct));
             }
         }
 
