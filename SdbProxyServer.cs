@@ -454,44 +454,6 @@ namespace ProjectMercury
             return true;
         }
 
-        public bool SetUpstreamTarget(string host, int port, out string error)
-        {
-            error = "";
-            string h = string.IsNullOrWhiteSpace(host) ? TargetHost : host.Trim();
-            if (h.Length > 64 || port < 1 || port > 65535)
-            {
-                error = "Enter a valid upstream host and port (1–65535).";
-                return false;
-            }
-            lock (_lock)
-            {
-                if (port == _listenPort && (h == "127.0.0.1" || string.Equals(h, "localhost", StringComparison.OrdinalIgnoreCase)))
-                {
-                    error = "Upstream port cannot match the proxy listen port on loopback.";
-                    return false;
-                }
-                _targetHost = h;
-                _targetPort = port;
-                SaveConfigLocked();
-            }
-            AddLog("INFO", "-", "Upstream target set to " + h + ":" + port.ToString(CultureInfo.InvariantCulture) + ".");
-            RaiseStateChanged();
-            return true;
-        }
-
-        public void SetMaxSessions(int limit)
-        {
-            if (limit < 0) limit = 0;
-            if (limit > 64) limit = 64;
-            lock (_lock)
-            {
-                _maxSessions = limit;
-                SaveConfigLocked();
-            }
-            AddLog("INFO", "-", "Max concurrent sessions set to " + (limit == 0 ? "Unlimited" : limit.ToString(CultureInfo.InvariantCulture)) + ".");
-            RaiseStateChanged();
-        }
-
         public void SetAutoOffMinutes(int minutes)
         {
             if (minutes != 0 && minutes != 15 && minutes != 30 && minutes != 60)
@@ -604,44 +566,6 @@ namespace ProjectMercury
             return true;
         }
 
-        public bool SetUpstreamTarget(string host, int port, out string error)
-        {
-            error = "";
-            string h = string.IsNullOrWhiteSpace(host) ? TargetHost : host.Trim();
-            if (h.Length > 64 || port < 1 || port > 65535)
-            {
-                error = "Enter a valid upstream host and port (1–65535).";
-                return false;
-            }
-            lock (_lock)
-            {
-                if (port == _listenPort && (h == "127.0.0.1" || string.Equals(h, "localhost", StringComparison.OrdinalIgnoreCase)))
-                {
-                    error = "Upstream port cannot match the proxy listen port on loopback.";
-                    return false;
-                }
-                _targetHost = h;
-                _targetPort = port;
-                SaveConfigLocked();
-            }
-            AddLog("INFO", "-", "Upstream target set to " + h + ":" + port.ToString(CultureInfo.InvariantCulture) + ".");
-            RaiseStateChanged();
-            return true;
-        }
-
-        public void SetMaxSessions(int limit)
-        {
-            if (limit < 0) limit = 0;
-            if (limit > 64) limit = 64;
-            lock (_lock)
-            {
-                _maxSessions = limit;
-                SaveConfigLocked();
-            }
-            AddLog("INFO", "-", "Max concurrent sessions set to " + (limit == 0 ? "Unlimited" : limit.ToString(CultureInfo.InvariantCulture)) + ".");
-            RaiseStateChanged();
-        }
-
         public bool ToggleDevice(string ip, bool enabled)
         {
             string normalizedIp = NormalizeIpString(ip);
@@ -655,44 +579,6 @@ namespace ProjectMercury
             }
             RaiseStateChanged();
             return true;
-        }
-
-        public bool SetUpstreamTarget(string host, int port, out string error)
-        {
-            error = "";
-            string h = string.IsNullOrWhiteSpace(host) ? TargetHost : host.Trim();
-            if (h.Length > 64 || port < 1 || port > 65535)
-            {
-                error = "Enter a valid upstream host and port (1–65535).";
-                return false;
-            }
-            lock (_lock)
-            {
-                if (port == _listenPort && (h == "127.0.0.1" || string.Equals(h, "localhost", StringComparison.OrdinalIgnoreCase)))
-                {
-                    error = "Upstream port cannot match the proxy listen port on loopback.";
-                    return false;
-                }
-                _targetHost = h;
-                _targetPort = port;
-                SaveConfigLocked();
-            }
-            AddLog("INFO", "-", "Upstream target set to " + h + ":" + port.ToString(CultureInfo.InvariantCulture) + ".");
-            RaiseStateChanged();
-            return true;
-        }
-
-        public void SetMaxSessions(int limit)
-        {
-            if (limit < 0) limit = 0;
-            if (limit > 64) limit = 64;
-            lock (_lock)
-            {
-                _maxSessions = limit;
-                SaveConfigLocked();
-            }
-            AddLog("INFO", "-", "Max concurrent sessions set to " + (limit == 0 ? "Unlimited" : limit.ToString(CultureInfo.InvariantCulture)) + ".");
-            RaiseStateChanged();
         }
 
         public bool RemoveDevice(string ip)
