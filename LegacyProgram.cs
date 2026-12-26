@@ -267,6 +267,14 @@ namespace ProjectMercury
                         EmitEvent("diagnostics", res);
                     });
                 }
+                else if (action == "launchApp")
+                {
+                    LaunchAppById(SdbProxyServer.ExtractJsonString(raw, "appId"));
+                }
+                else if (action == "openUrl")
+                {
+                    OpenUrlInBrowser(SdbProxyServer.ExtractJsonString(raw, "url"));
+                }
                 else if (action == "exit")
                 {
                     Exit();
@@ -375,23 +383,112 @@ namespace ProjectMercury
             return "";
         }
 
+        private void LaunchAppById(string appId)
+        {
+            if (string.IsNullOrWhiteSpace(appId))
+            {
+                EmitEvent("toast", "{\"message\":\"No App ID configured.\",\"level\":\"warning\"}");
+                return;
+            }
+            try
+            {
+                var ctrl = new AppControl
+                {
+                    ApplicationId = appId.Trim(),
+                    Operation = AppControlOperations.Default
+                };
+                AppControl.SendLaunchRequest(ctrl, (req, reply, result) =>
+                {
+                    if (result != AppControlReplyResult.Succeeded)
+                    {
+                        EmitEvent("toast", "{\"message\":\"Launch rejected by TV OS (" + SdbProxyServer.EscapeJson(result.ToString()) + ").\",\"level\":\"warning\"}");
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                EmitEvent("toast", "{\"message\":\"Cannot launch " + SdbProxyServer.EscapeJson(appId) + ": " + SdbProxyServer.EscapeJson(ex.Message) + "\",\"level\":\"error\"}");
+            }
+        }
+
+        private void OpenUrlInBrowser(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return;
+            try
+            {
+                var ctrl = new AppControl
+                {
+                    Operation = AppControlOperations.View,
+                    Uri = url.Trim()
+                };
+                AppControl.SendLaunchRequest(ctrl, (req, reply, result) =>
+                {
+                    if (result != AppControlReplyResult.Succeeded)
+                    {
+                        EmitEvent("toast", "{\"message\":\"Open URL rejected (" + SdbProxyServer.EscapeJson(result.ToString()) + ").\",\"level\":\"warning\"}");
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                EmitEvent("toast", "{\"message\":\"Cannot open URL: " + SdbProxyServer.EscapeJson(ex.Message) + "\",\"level\":\"error\"}");
+            }
+        }
+
         private static string MapRemoteAction(string name)
         {
+            string lower = (name ?? "").ToLowerInvariant();
             if (name == "Left" || name == "ArrowLeft") return "left";
             if (name == "Right" || name == "ArrowRight") return "right";
             if (name == "Up" || name == "ArrowUp") return "up";
             if (name == "Down" || name == "ArrowDown") return "down";
             if (name == "Return" || name == "Select" || name == "KP_Enter" || name == "XF86Select" || name == "Enter") return "enter";
             if (name == "XF86Back" || name == "Escape" || name == "Back") return "back";
+            if (lower == "xf86home" || lower == "home" || lower == "smarthub" || lower == "xf86smarthub") return "home";
+            if (lower == "xf86menu" || lower == "menu") return "menu";
+            if (lower == "xf86tools" || lower == "tools" || lower == "settings" || lower == "xf86settings") return "tools";
+            if (lower == "xf86source" || lower == "source" || lower == "input") return "source";
+            if (lower == "xf86guide" || lower == "guide" || lower == "epg") return "guide";
+            if (lower == "xf86exit" || lower == "exit") return "exit";
+            if (lower == "xf86info" || lower == "info") return "info";
+            if (lower == "xf86search" || lower == "search") return "search";
+            if (lower == "xf86voice" || lower == "voice" || lower == "bixby") return "voice";
+            if (lower == "xf86www" || lower == "browser" || lower == "internet" || lower == "xf86homepage") return "browser";
             if (name == "XF86Red" || name == "ColorF0Red" || name == "Red") return "red";
             if (name == "XF86Green" || name == "ColorF1Green" || name == "Green") return "green";
             if (name == "XF86Yellow" || name == "ColorF2Yellow" || name == "Yellow") return "yellow";
             if (name == "XF86Blue" || name == "ColorF3Blue" || name == "Blue") return "blue";
             if (name == "XF86AudioPlay" || name == "XF86AudioPause" || name == "XF86AudioPlayPause" || name == "XF86PlayPause") return "playpause";
             if (name == "XF86AudioStop") return "stop";
-            if (name == "XF86AudioRewind" || name == "XF86AudioPrev") return "rewind";
-            if (name == "XF86AudioForward" || name == "XF86AudioNext") return "ff";
-            if (name == "XF86Info" || name == "Info") return "info";
+            if (name == "XF86AudioRewind" || lower == "mediarewind") return "rewind";
+            if (name == "XF86AudioForward" || lower == "mediafastforward") return "ff";
+            if (lower == "xf86audioprev" || lower == "mediatrackprevious") return "prev";
+            if (lower == "xf86audionext" || lower == "mediatracknext") return "next";
+            if (lower == "xf86audiorecord" || lower == "record" || lower == "mediarecord") return "record";
+            if (lower == "xf86audioraisevolume" || lower == "volumeup") return "volup";
+            if (lower == "xf86audiolowervolume" || lower == "volumedown") return "voldown";
+            if (lower == "xf86audiomute" || lower == "volumemute" || lower == "mute") return "mute";
+            if (lower == "xf86raisechannel" || lower == "channelup") return "chup";
+            if (lower == "xf86lowerchannel" || lower == "channeldown") return "chdown";
+            if (lower == "xf86channellist" || lower == "channellist") return "chlist";
+            if (lower == "xf86previouschannel" || lower == "previouschannel") return "prevch";
+            if (lower.Contains("caption") || lower.Contains("subtitle")) return "caption";
+            if (lower.Contains("ambient")) return "ambient";
+            if (lower.Contains("multiview")) return "multiview";
+            if (lower.Contains("emanual") || lower.Contains("manual")) return "emanual";
+            if (lower.Contains("picturesize") || lower.Contains("aspect")) return "picturesize";
+            if (lower == "xf86extra" || lower == "extra" || lower == "more" || lower == "123") return "extra";
+            if (lower == "sleep" || lower == "xf86sleep") return "sleep";
+            if (lower.Contains("netflix")) return "netflix";
+            if (lower.Contains("prime") || lower.Contains("amazon")) return "prime";
+            if (lower.Contains("youtube")) return "youtube";
+            if (lower.Contains("disney")) return "disney";
+            if (lower.Contains("tvplus") || lower.Contains("samsungtv")) return "tvplus";
+            if (lower.Contains("hulu")) return "hulu";
+            if (lower.Contains("appletv") || lower.Contains("apple")) return "appletv";
+            if (lower.Contains("rakuten")) return "rakuten";
+            if (lower.Contains("shodan")) return "shodan";
+            if (name != null && name.Length == 1 && name[0] >= '0' && name[0] <= '9') return "num" + name;
             return null;
         }
 

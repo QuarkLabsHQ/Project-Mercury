@@ -267,6 +267,15 @@ window.Mercury = window.Mercury || {};
         Mercury.views.remote.recordKey({ keyName: "XF86Red", keyCode: 403, action: "red", state: "down", source: "native-nui" });
         Mercury.views.remote.recordKey({ keyName: "Return", keyCode: 13, action: "enter", state: "down", source: "native-nui" });
       }
+      if (q.indexOf("previewMapper=1") !== -1 && Mercury.keymap) {
+        Mercury.keymap.resetDefaults();
+        Mercury.keymap.addOrUpdateCustom("XF86YouTube", 10290, "app:9Ur5IzDKqV.TizenYouTube", "YouTube");
+        Mercury.keymap.addOrUpdateCustom("XF86Netflix", 10291, "app:org.tizen.netflix-app", "Netflix");
+        Mercury.keymap.addOrUpdateCustom("XF86PrimeVideo", 10292, "app:org.tizen.browser", "Prime Video");
+        Mercury.keymap.addOrUpdateCustom("XF86DisneyPlus", 10293, "app:com.samsung.tv.settings", "Disney+");
+        Mercury.keymap.addOrUpdateCustom("XF86Info", 457, "url:https://github.com", "Info");
+        if (Mercury.app && typeof Mercury.app.setTab === "function") Mercury.app.setTab("mapper");
+      }
     }
   };
 })();

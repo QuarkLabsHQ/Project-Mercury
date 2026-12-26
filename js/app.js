@@ -69,13 +69,10 @@ window.Mercury = window.Mercury || {};
     if (activeTab === "remote") {
       bar.innerHTML =
         '<span class="hint-item"><span class="hint-key">D-pad + OK</span>Navigate</span>' +
-        '<span class="hint-item">Color &amp; Back buttons are captured for testing</span>';
-    } else if (Mercury.keymap) {
+        '<span class="hint-item">All other buttons are captured for testing</span>';
+    } else {
       bar.innerHTML =
-        '<span class="hint-item"><span class="hint-dot red"></span>' + Mercury.keymap.getShortLabelForKey("red") + '</span>' +
-        '<span class="hint-item"><span class="hint-dot green"></span>' + Mercury.keymap.getShortLabelForKey("green") + '</span>' +
-        '<span class="hint-item"><span class="hint-dot yellow"></span>' + Mercury.keymap.getShortLabelForKey("yellow") + '</span>' +
-        '<span class="hint-item"><span class="hint-dot blue"></span>' + Mercury.keymap.getShortLabelForKey("blue") + '</span>' +
+        '<span class="hint-item"><span class="hint-key">D-pad + OK</span>Navigate</span>' +
         '<span class="hint-item"><span class="hint-key">Return</span>Back</span>';
     }
   }
@@ -181,6 +178,14 @@ window.Mercury = window.Mercury || {};
     }
     if (targetId === "clear_logs") { Mercury.bridge.send({ action: "clearLogs" }); return true; }
     if (targetId === "exit_app") { Mercury.keys.exitApp(); return true; }
+    if (targetId.indexOf("app:") === 0) {
+      Mercury.bridge.send({ action: "launchApp", appId: targetId.slice(4) });
+      return true;
+    }
+    if (targetId.indexOf("url:") === 0) {
+      Mercury.bridge.send({ action: "openUrl", url: targetId.slice(4) });
+      return true;
+    }
     if (targetId.indexOf("tab_") === 0) {
       var t = targetId.slice(4);
       if (Mercury.views[t]) { setTab(t); return true; }

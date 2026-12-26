@@ -1,44 +1,33 @@
-/* Persistent Remote Button Mapper Store (Chromium 69 / Tizen 4–10 safe) */
+/* Persistent Remote Button Mapper Store — TV Actions Only (Empty by default) */
 window.Mercury = window.Mercury || {};
 
 (function () {
-  var STORAGE_KEY = "mercury_button_map_v1";
-
-  // Protected keys that always navigate so users can never lock themselves out
+  var STORAGE_KEY = "mercury_button_map_v4";
   var PROTECTED_ACTIONS = { left: true, right: true, up: true, down: true, enter: true };
 
-  // All assignable target actions inside Mercury
+  // TV-focused actions (no Mercury tab-switching clutter)
   var TARGET_ACTIONS = [
-    { id: "toggle_proxy", label: "Start / Stop Proxy", shortLabel: "Start / Stop" },
-    { id: "kill_all", label: "Kill All Sessions", shortLabel: "Kill All" },
-    { id: "enter_idle", label: "Open Idle Screen", shortLabel: "Idle Screen" },
-    { id: "probe_sdb", label: "Test Local TV", shortLabel: "Test TV" },
-    { id: "run_diagnostics", label: "Run All Checks", shortLabel: "Run Checks" },
-    { id: "copy_address", label: "Copy IP:Port", shortLabel: "Copy Address" },
-    { id: "clear_logs", label: "Clear Logs", shortLabel: "Clear Logs" },
-    { id: "tab_proxy", label: "Open Proxy", shortLabel: "Proxy" },
-    { id: "tab_devices", label: "Open Devices", shortLabel: "Devices" },
-    { id: "tab_logs", label: "Open Logs", shortLabel: "Logs" },
-    { id: "tab_diagnostics", label: "Open Diagnostics", shortLabel: "Diagnostics" },
-    { id: "tab_remote", label: "Open Remote Tester", shortLabel: "Remote" },
-    { id: "tab_mapper", label: "Open Button Mapper", shortLabel: "Mapper" },
-    { id: "tab_settings", label: "Open Settings", shortLabel: "Settings" },
-    { id: "exit_app", label: "Exit Mercury", shortLabel: "Exit" },
+    { id: "launch_custom", label: "Open App (Custom App ID)...", shortLabel: "Open App" },
+    { id: "app:org.tizen.browser", label: "Open Web Browser", shortLabel: "Browser" },
+    { id: "app:9Ur5IzDKqV.TizenYouTube", label: "Open YouTube", shortLabel: "YouTube" },
+    { id: "app:org.tizen.netflix-app", label: "Open Netflix", shortLabel: "Netflix" },
+    { id: "app:org.tizen.ignition", label: "Open Prime Video", shortLabel: "Prime Video" },
+    { id: "app:MCmYXNxgcu.DisneyPlus", label: "Open Disney+", shortLabel: "Disney+" },
+    { id: "app:com.apple.appletv", label: "Open Apple TV", shortLabel: "Apple TV" },
+    { id: "app:org.tizen.tvplus", label: "Open Samsung TV Plus", shortLabel: "TV Plus" },
+    { id: "app:com.samsung.tv.settings", label: "Open TV Settings", shortLabel: "TV Settings" },
+    { id: "app:com.samsung.tv.source", label: "Open Source / Inputs", shortLabel: "Source" },
+    { id: "app:com.samsung.tv.store", label: "Open Samsung Apps", shortLabel: "Apps Store" },
+    { id: "app:com.samsung.tv.home", label: "Go to Smart Hub / Home", shortLabel: "Home" },
+    { id: "open_url", label: "Open Website URL...", shortLabel: "Open URL" },
+    { id: "toggle_proxy", label: "Start / Stop SDB Proxy", shortLabel: "Proxy On/Off" },
+    { id: "enter_idle", label: "Dim Screen (OLED Idle)", shortLabel: "Idle Screen" },
+    { id: "exit_app", label: "Close Mercury", shortLabel: "Close App" },
     { id: "none", label: "Disabled (No action)", shortLabel: "Off" }
   ];
 
-  // Default bindings match Mercury's color-key shortcuts out of the box
-  var DEFAULT_BINDINGS = [
-    { keyId: "red", label: "Red Button", keyCode: 403, target: "toggle_proxy", builtIn: true },
-    { keyId: "green", label: "Green Button", keyCode: 404, target: "enter_idle", builtIn: true },
-    { keyId: "yellow", label: "Yellow Button", keyCode: 405, target: "probe_sdb", builtIn: true },
-    { keyId: "blue", label: "Blue Button", keyCode: 406, target: "tab_proxy", builtIn: true },
-    { keyId: "info", label: "Info Button", keyCode: 457, target: "tab_diagnostics", builtIn: true },
-    { keyId: "playpause", label: "Play / Pause", keyCode: 10252, target: "none", builtIn: true },
-    { keyId: "stop", label: "Stop Media", keyCode: 413, target: "none", builtIn: true },
-    { keyId: "rewind", label: "Rewind", keyCode: 412, target: "none", builtIn: true },
-    { keyId: "ff", label: "Fast Forward", keyCode: 417, target: "none", builtIn: true }
-  ];
+  // Empty by default — user adds every button via Bind Any Key
+  var DEFAULT_BINDINGS = [];
 
   function cloneList(list) {
     return JSON.parse(JSON.stringify(list));
@@ -49,9 +38,7 @@ window.Mercury = window.Mercury || {};
       var raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
       if (raw) {
         var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
     return cloneList(DEFAULT_BINDINGS);
@@ -61,9 +48,7 @@ window.Mercury = window.Mercury || {};
 
   function saveBindings() {
     try {
-      if (window.localStorage) {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(bindings));
-      }
+      if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(bindings));
     } catch (e) {}
   }
 
@@ -71,12 +56,18 @@ window.Mercury = window.Mercury || {};
     for (var i = 0; i < TARGET_ACTIONS.length; i++) {
       if (TARGET_ACTIONS[i].id === targetId) return TARGET_ACTIONS[i];
     }
+    if (targetId && targetId.indexOf("app:") === 0) {
+      var aid = targetId.slice(4);
+      return { id: targetId, label: "Open " + aid, shortLabel: "Open App" };
+    }
+    if (targetId && targetId.indexOf("url:") === 0) {
+      var u = targetId.slice(4);
+      return { id: targetId, label: "Open " + u, shortLabel: "Open URL" };
+    }
     return TARGET_ACTIONS[TARGET_ACTIONS.length - 1];
   }
 
-  function getBindings() {
-    return cloneList(bindings);
-  }
+  function getBindings() { return cloneList(bindings); }
 
   function setTarget(keyId, targetId) {
     for (var i = 0; i < bindings.length; i++) {
@@ -89,10 +80,10 @@ window.Mercury = window.Mercury || {};
     return false;
   }
 
-  function addOrUpdateCustom(keyName, keyCode, targetId) {
+  function addOrUpdateCustom(keyName, keyCode, targetId, label) {
     var normId = "custom:" + (keyName || ("code_" + keyCode));
     for (var i = 0; i < bindings.length; i++) {
-      if (bindings[i].keyId === normId || (keyCode && bindings[i].keyCode === keyCode && bindings[i].builtIn)) {
+      if (bindings[i].keyId === normId) {
         if (targetId) bindings[i].target = targetId;
         saveBindings();
         return bindings[i];
@@ -100,10 +91,9 @@ window.Mercury = window.Mercury || {};
     }
     var entry = {
       keyId: normId,
-      label: keyName || ("Key " + keyCode),
+      label: label || keyName || ("Key " + keyCode),
       keyCode: keyCode || 0,
-      target: targetId || "none",
-      builtIn: false
+      target: targetId || "none"
     };
     bindings.push(entry);
     saveBindings();
@@ -111,17 +101,12 @@ window.Mercury = window.Mercury || {};
   }
 
   function removeBinding(keyId) {
-    var next = [];
-    for (var i = 0; i < bindings.length; i++) {
-      if (bindings[i].keyId === keyId && !bindings[i].builtIn) continue;
-      next.push(bindings[i]);
-    }
-    bindings = next;
+    bindings = bindings.filter(function (b) { return b.keyId !== keyId; });
     saveBindings();
   }
 
-  function resetDefaults() {
-    bindings = cloneList(DEFAULT_BINDINGS);
+  function clearAll() {
+    bindings = [];
     saveBindings();
   }
 
@@ -132,40 +117,18 @@ window.Mercury = window.Mercury || {};
     var code = info.keyCode || 0;
     if (PROTECTED_ACTIONS[action]) return null;
 
-    // Exact custom keyName match first
     if (name) {
       var cid = "custom:" + name;
       for (var c = 0; c < bindings.length; c++) {
-        if (bindings[c].keyId === cid) {
-          return bindings[c].target === "none" ? null : bindings[c].target;
-        }
+        if (bindings[c].keyId === cid) return bindings[c].target === "none" ? null : bindings[c].target;
       }
     }
-    // Normalized built-in action match
-    for (var i = 0; i < bindings.length; i++) {
-      var b = bindings[i];
-      if (b.keyId === action) {
-        return b.target === "none" ? null : b.target;
-      }
-    }
-    // Fallback keyCode match for custom bindings
     if (code > 0) {
       for (var k = 0; k < bindings.length; k++) {
-        if (!bindings[k].builtIn && bindings[k].keyCode === code) {
-          return bindings[k].target === "none" ? null : bindings[k].target;
-        }
+        if (bindings[k].keyCode === code) return bindings[k].target === "none" ? null : bindings[k].target;
       }
     }
     return null;
-  }
-
-  function getShortLabelForKey(keyId) {
-    for (var i = 0; i < bindings.length; i++) {
-      if (bindings[i].keyId === keyId) {
-        return getTargetInfo(bindings[i].target).shortLabel;
-      }
-    }
-    return "Off";
   }
 
   Mercury.keymap = {
@@ -173,11 +136,10 @@ window.Mercury = window.Mercury || {};
     TARGET_ACTIONS: TARGET_ACTIONS,
     getBindings: getBindings,
     getTargetInfo: getTargetInfo,
-    getShortLabelForKey: getShortLabelForKey,
     setTarget: setTarget,
     addOrUpdateCustom: addOrUpdateCustom,
     removeBinding: removeBinding,
-    resetDefaults: resetDefaults,
+    resetDefaults: clearAll,
     resolveTarget: resolveTarget
   };
 })();
