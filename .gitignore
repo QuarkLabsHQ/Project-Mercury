@@ -1,0 +1,8 @@
+bin/
+obj/
+dist/
+out-tpk/
+shared/res/
+.DS_Store
+*~
+release_notes.md

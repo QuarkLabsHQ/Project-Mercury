@@ -1,0 +1,551 @@
+/* Material 3 Expressive — Liquid Silver / Cool Steel-Slate 10-Foot TV Theme (Mercury Hg) */
+:root {
+  /* Core Color Roles */
+  --md-sys-color-primary: #d8e1ec;
+  --md-sys-color-on-primary: #0b121b;
+  --md-sys-color-primary-container: #334357;
+  --md-sys-color-on-primary-container: #f4f8fc;
+
+  --md-sys-color-secondary: #a1b3c7;
+  --md-sys-color-on-secondary: #101c2a;
+  --md-sys-color-secondary-container: #222f3f;
+  --md-sys-color-on-secondary-container: #e3ecf5;
+
+  --md-sys-color-tertiary: #a5cce8;
+  --md-sys-color-on-tertiary: #0c2235;
+  --md-sys-color-tertiary-container: #1f3c53;
+  --md-sys-color-on-tertiary-container: #ddf1fd;
+
+  --md-sys-color-surface: #0b1016;
+  --md-sys-color-surface-dim: #05080c;
+  --md-sys-color-surface-container-lowest: #070b10;
+  --md-sys-color-surface-container-low: #121922;
+  --md-sys-color-surface-container: #17202b;
+  --md-sys-color-surface-container-high: #202c3b;
+  --md-sys-color-surface-container-highest: #2d3b4e;
+
+  --md-sys-color-on-surface: #f2f6fb;
+  --md-sys-color-on-surface-variant: #a6b6c6;
+  --md-sys-color-outline: #6c8096;
+  --md-sys-color-outline-variant: #314052;
+
+  /* Semantic Status Roles */
+  --hg-ok: #72eba9;
+  --hg-ok-container: #113a28;
+  --hg-on-ok-container: #d0fae3;
+
+  --hg-warn: #f8d482;
+  --hg-warn-container: #42310f;
+  --hg-on-warn-container: #fdebc2;
+
+  --hg-error: #ffa39e;
+  --hg-error-container: #521a1d;
+  --hg-on-error-container: #ffe0de;
+
+  /* Focus Highlight (neutral liquid silver — zero blue browser outlines) */
+  --hg-focus-border: rgba(240, 246, 252, 0.94);
+  --hg-focus-surface: #334357;
+
+  /* Expressive Shape Scale (rem-based for true DPI independence across 540p–4K) */
+  --md-shape-xs: 0.4rem;
+  --md-shape-sm: 0.65rem;
+  --md-shape-md: 0.95rem;
+  --md-shape-lg: 1.35rem;
+  --md-shape-xl: 1.75rem;
+  --md-shape-full: 9999px;
+
+  /* Google Sans Flex Variable Font (used everywhere, including tabular numerals) */
+  --md-font: "Google Sans Flex", system-ui, -apple-system, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Exact DPI-independent 16:9 scale:
+   10px@540p, 13.33px@720p, 20px@1080p, 26.67px@1440p, 40px@4K */
+html {
+  font-size: 1.041667vw;
+}
+
+@media (min-aspect-ratio: 16/9) {
+  html {
+    font-size: 1.851852vh;
+  }
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-font);
+  font-variation-settings: "wght" 450;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+body {
+  font-size: 1rem;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Tabular numeral alignment using Google Sans Flex variable font (never monospace fallback) */
+.tabular {
+  font-family: var(--md-font);
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+input,
+select,
+textarea,
+a,
+[data-focusable] {
+  font-family: var(--md-font);
+  font-size: inherit;
+  color: inherit;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus,
+button:focus-visible,
+input:focus,
+input:focus-visible,
+select:focus,
+select:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+a:focus,
+a:focus-visible,
+[data-focusable]:focus,
+[data-focusable]:focus-visible {
+  outline: none !important;
+}
+
+[data-focusable] {
+  cursor: pointer;
+  transition: transform 110ms ease-out, background-color 110ms ease-out, color 110ms ease-out, opacity 110ms ease-out;
+}
+
+.is-focused {
+  outline: none !important;
+  z-index: 5;
+}
+
+/* M3 Buttons — sized generously for 10-foot living-room viewing */
+.m3-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-height: 3.15rem;
+  padding: 0.65rem 1.5rem;
+  border-radius: var(--md-shape-full);
+  border: 2.5px solid transparent;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  font-size: 1.08rem;
+  font-weight: 600;
+  font-variation-settings: "wght" 600;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.m3-btn i {
+  font-size: 1.08rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.m3-btn:hover,
+.m3-btn.is-focused {
+  transform: scale(1.03);
+  background: var(--hg-focus-surface);
+  border-color: var(--hg-focus-border);
+}
+
+.m3-btn-filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-weight: 700;
+  font-variation-settings: "wght" 700;
+}
+
+.m3-btn-filled:hover,
+.m3-btn-filled.is-focused {
+  background: #f2f6fb;
+  color: var(--md-sys-color-on-primary);
+  border-color: #ffffff;
+}
+
+.m3-btn-tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.m3-btn-tonal:hover,
+.m3-btn-tonal.is-focused {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: var(--hg-focus-border);
+}
+
+.m3-btn-outlined {
+  background: transparent;
+  border-color: var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-btn-outlined:hover,
+.m3-btn-outlined.is-focused {
+  background: var(--md-sys-color-surface-container-high);
+  border-color: var(--hg-focus-border);
+}
+
+.m3-btn-danger {
+  background: var(--hg-error-container);
+  color: var(--hg-on-error-container);
+}
+
+.m3-btn-danger:hover,
+.m3-btn-danger.is-focused {
+  background: #702327;
+  color: #ffffff;
+  border-color: var(--hg-error);
+}
+
+.m3-btn-sm {
+  min-height: 2.85rem;
+  padding: 0.5rem 1.25rem;
+  font-size: 1rem;
+}
+
+.m3-icon-btn {
+  width: 3.2rem;
+  height: 3.2rem;
+  padding: 0;
+  border-radius: var(--md-shape-full);
+  border: 2.5px solid transparent;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.22rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.m3-icon-btn i {
+  display: block;
+  line-height: 1;
+}
+
+.m3-icon-btn:hover,
+.m3-icon-btn.is-focused {
+  transform: scale(1.06);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: var(--hg-focus-border);
+}
+
+.m3-icon-btn.sm {
+  width: 2.8rem;
+  height: 2.8rem;
+  font-size: 1.05rem;
+}
+
+/* Expressive Connected Button Group */
+.m3-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.m3-btn-group > button {
+  min-height: 3.05rem;
+  padding: 0.55rem 1.25rem;
+  border: 2.5px solid transparent;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 1.04rem;
+  font-weight: 600;
+  font-variation-settings: "wght" 600;
+  border-radius: 0.48rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48rem;
+  white-space: nowrap;
+}
+
+.m3-btn-group > button:first-child {
+  border-top-left-radius: var(--md-shape-full);
+  border-bottom-left-radius: var(--md-shape-full);
+}
+
+.m3-btn-group > button:last-child {
+  border-top-right-radius: var(--md-shape-full);
+  border-bottom-right-radius: var(--md-shape-full);
+}
+
+.m3-btn-group > button.active {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-weight: 700;
+  font-variation-settings: "wght" 700;
+  border-radius: var(--md-shape-full);
+}
+
+.m3-btn-group > button:hover,
+.m3-btn-group > button.is-focused {
+  transform: scale(1.03);
+  background: var(--hg-focus-surface);
+  color: var(--md-sys-color-on-surface);
+  border-color: var(--hg-focus-border);
+}
+
+.m3-btn-group > button.active:hover,
+.m3-btn-group > button.active.is-focused {
+  background: #f2f6fb;
+  color: var(--md-sys-color-on-primary);
+  border-color: #ffffff;
+}
+
+/* Filter Chips */
+.m3-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 1.15rem;
+  border-radius: var(--md-shape-sm);
+  border: 2.5px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.98rem;
+  font-weight: 600;
+  font-variation-settings: "wght" 600;
+  white-space: nowrap;
+}
+
+.m3-chip.active {
+  background: var(--md-sys-color-primary-container);
+  border-color: transparent;
+  color: var(--md-sys-color-on-primary-container);
+  border-radius: var(--md-shape-full);
+}
+
+.m3-chip:hover,
+.m3-chip.is-focused {
+  transform: scale(1.03);
+  background: var(--hg-focus-surface);
+  color: var(--md-sys-color-on-surface);
+  border-color: var(--hg-focus-border);
+}
+
+/* M3 Switch */
+.m3-switch {
+  position: relative;
+  width: 3.55rem;
+  height: 2.05rem;
+  border-radius: var(--md-shape-full);
+  border: 2.5px solid var(--md-sys-color-outline);
+  background: var(--md-sys-color-surface-container-highest);
+  flex: 0 0 auto;
+  padding: 0;
+}
+
+.m3-switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.28rem;
+  width: 1.28rem;
+  height: 1.28rem;
+  border-radius: 50%;
+  background: var(--md-sys-color-on-surface-variant);
+  transform: translate(0, -50%) scale(0.92);
+  transition: transform 110ms ease-out, background-color 110ms ease-out;
+}
+
+.m3-switch[aria-checked="true"] {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+}
+
+.m3-switch[aria-checked="true"]::after {
+  background: var(--md-sys-color-on-primary);
+  transform: translate(1.42rem, -50%) scale(1.05);
+}
+
+.m3-switch.is-focused,
+.m3-switch:hover {
+  border-color: var(--hg-focus-border);
+  transform: scale(1.06);
+}
+
+/* Inputs */
+.m3-input {
+  width: 100%;
+  min-height: 3.1rem;
+  padding: 0.62rem 1.1rem;
+  border-radius: var(--md-shape-md);
+  border: 2.5px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-font);
+  font-size: 1.12rem;
+  font-weight: 600;
+  font-variation-settings: "wght" 600;
+  user-select: text;
+}
+
+.m3-input.is-focused,
+.m3-input:focus {
+  border-color: var(--hg-focus-border);
+  background: #101824;
+}
+
+.m3-input::placeholder {
+  color: #708398;
+  font-weight: 450;
+}
+
+/* Scroll utilities */
+.scroll-y {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.scroll-y::-webkit-scrollbar {
+  display: none;
+}
+
+/* Snackbar / Toast */
+.toast-layer {
+  position: fixed;
+  bottom: 3.9rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  z-index: 9500;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 0.85rem 1.8rem;
+  border-radius: var(--md-shape-full);
+  background: #eef3f8;
+  color: #0b121b;
+  font-size: 1.12rem;
+  font-weight: 700;
+  font-variation-settings: "wght" 700;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  max-width: 44rem;
+  text-align: center;
+}
+
+.toast.error {
+  background: var(--hg-error-container);
+  color: var(--hg-on-error-container);
+  border-color: var(--hg-error);
+}
+
+.toast.warning {
+  background: var(--hg-warn-container);
+  color: var(--hg-on-warn-container);
+  border-color: var(--hg-warn);
+}
+
+.toast.ok {
+  background: var(--hg-ok-container);
+  color: var(--hg-on-ok-container);
+  border-color: var(--hg-ok);
+}
+
+.toast.leaving {
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+/* Modal Dialog Layer (opaque solid tint for fast TV GPU compositing) */
+.modal-layer {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 12, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 7000;
+  padding: 2rem;
+}
+
+.m3-dialog {
+  width: min(44rem, 92vw);
+  background: var(--md-sys-color-surface-container-high);
+  border: 2px solid rgba(216, 225, 236, 0.28);
+  border-radius: var(--md-shape-xl);
+  padding: 2rem 2.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.m3-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.m3-dialog-header h3 {
+  margin: 0;
+  font-size: 1.78rem;
+  font-weight: 700;
+  font-variation-settings: "wght" 700;
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-dialog-desc {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.48;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.m3-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.form-field label {
+  font-size: 0.98rem;
+  font-weight: 600;
+  font-variation-settings: "wght" 600;
+  color: var(--md-sys-color-on-surface-variant);
+}

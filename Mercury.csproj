@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net8.0-tizen</TargetFramework>
+    <RootNamespace>ProjectMercury</RootNamespace>
+    <AssemblyName>ProjectMercury</AssemblyName>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TizenPackageId>com.quarklabs.mercury</TizenPackageId>
+    <TizenCreateTpkOnBuild>true</TizenCreateTpkOnBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net6.0-tizen8.0'">
+    <SupportedOSPlatformVersion>8.0</SupportedOSPlatformVersion>
+    <TizenManifestFile>tizen-manifest-tizen8.xml</TizenManifestFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' != 'net6.0-tizen8.0'">
+    <SupportedOSPlatformVersion>10.0</SupportedOSPlatformVersion>
+    <TizenManifestFile>tizen-manifest.xml</TizenManifestFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="SdbProxyServer.cs" />
+    <TizenResource Include="shared\res\**\*" />
+  </ItemGroup>
+
+</Project>

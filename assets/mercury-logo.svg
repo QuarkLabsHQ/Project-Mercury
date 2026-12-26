@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Mercury Hg">
+  <defs>
+    <linearGradient id="hgFrame" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e5edf6"/>
+      <stop offset="52%" stop-color="#9fb1c6"/>
+      <stop offset="100%" stop-color="#5d728a"/>
+    </linearGradient>
+    <linearGradient id="hgBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c2633"/>
+      <stop offset="100%" stop-color="#0b1017"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#hgBg)" stroke="url(#hgFrame)" stroke-width="4.5"/>
+  <text x="24" y="39" fill="#9fb1c6" font-family="Google Sans Flex, Roboto, system-ui, sans-serif" font-size="22" font-weight="600" letter-spacing="0.5">80</text>
+  <circle cx="101" cy="30" r="6" fill="#d4dde8"/>
+  <text x="64" y="88" text-anchor="middle" fill="#eef4fb" font-family="Google Sans Flex, Roboto, system-ui, sans-serif" font-size="56" font-weight="700" letter-spacing="-2">Hg</text>
+  <rect x="30" y="101" width="68" height="4" rx="2" fill="url(#hgFrame)" opacity="0.85"/>
+</svg>
