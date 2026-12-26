@@ -81,8 +81,7 @@ jobs:
           build_modern "net8.0-tizen"    "com.quarklabs.mercury-${APP_VERSION}-tizen10.tpk"
           build_modern "net6.0-tizen9.0" "com.quarklabs.mercury-${APP_VERSION}-tizen9.tpk"
           build_modern "net6.0-tizen8.0" "com.quarklabs.mercury-${APP_VERSION}-tizen8.tpk"
-          build_modern "net6.0-tizen7.0" "com.quarklabs.mercury-${APP_VERSION}-tizen7.tpk"
-          build_legacy "tizen60"         "com.quarklabs.mercury-${APP_VERSION}-tizen5.5-6.5.tpk"
+          build_legacy "tizen60"         "com.quarklabs.mercury-${APP_VERSION}-tizen5.5-7.tpk"
           build_legacy "tizen50"         "com.quarklabs.mercury-${APP_VERSION}-tizen5.tpk"
           build_legacy "tizen40"         "com.quarklabs.mercury-${APP_VERSION}-tizen4.tpk"
 

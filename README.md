@@ -60,15 +60,14 @@ Samsung TV Developer Mode only trusts one hardcoded IP at a time. When you set *
 
 ## Supported Tizen Targets
 
-Every manual workflow dispatch publishes unsigned **pre-release** `.tpk` builds across 7 targets:
+Every manual workflow dispatch publishes unsigned **pre-release** `.tpk` builds across 6 targets:
 
 | Release File | Target Framework | Tizen Version |
 | :--- | :--- | :--- |
 | `com.quarklabs.mercury-<ver>-tizen10.tpk` | `net8.0-tizen` (API 10, `Tizen.NUI`) | **Tizen 10.0+** |
 | `com.quarklabs.mercury-<ver>-tizen9.tpk` | `net6.0-tizen9.0` (API 9, `Tizen.NUI`) | **Tizen 9.0** |
 | `com.quarklabs.mercury-<ver>-tizen8.tpk` | `net6.0-tizen8.0` (API 8, `Tizen.NUI`) | **Tizen 8.0** |
-| `com.quarklabs.mercury-<ver>-tizen7.tpk` | `net6.0-tizen7.0` (API 7, `Tizen.NUI`) | **Tizen 7.0** |
-| `com.quarklabs.mercury-<ver>-tizen5.5-6.5.tpk` | `tizen60` (API 6, `ElmSharp` + `Tizen.WebView`) | **Tizen 5.5–6.5** |
+| `com.quarklabs.mercury-<ver>-tizen5.5-7.tpk` | `tizen60` (API 6, `ElmSharp` + `Tizen.WebView`) | **Tizen 5.5–7.0** |
 | `com.quarklabs.mercury-<ver>-tizen5.tpk` | `tizen50` (API 5, `ElmSharp` + `Tizen.WebView`) | **Tizen 5.0** |
 | `com.quarklabs.mercury-<ver>-tizen4.tpk` | `tizen40` (API 4, `ElmSharp` + `Tizen.WebView`) | **Tizen 4.0** |
 
