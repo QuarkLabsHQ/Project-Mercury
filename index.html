@@ -13,14 +13,6 @@
   <div id="app" class="app-shell">
     <!-- Left Navigation Rail -->
     <aside class="nav-rail" aria-label="Primary navigation">
-      <div class="rail-brand">
-        <img src="assets/mercury-logo.svg" alt="Mercury" class="rail-logo" />
-        <div class="rail-brand-text">
-          <span class="rail-title">Mercury</span>
-          <span class="rail-sub">Hg &middot; 80</span>
-        </div>
-      </div>
-
       <nav class="rail-nav" id="rail-nav">
         <button type="button" class="rail-item active" data-focusable data-nav-group="rail" data-tab="proxy">
           <i class="fa-solid fa-shield-halved rail-icon"></i>
@@ -41,6 +33,10 @@
         <button type="button" class="rail-item" data-focusable data-nav-group="rail" data-tab="remote">
           <i class="fa-solid fa-gamepad rail-icon"></i>
           <span class="rail-label">Remote</span>
+        </button>
+        <button type="button" class="rail-item" data-focusable data-nav-group="rail" data-tab="mapper">
+          <i class="fa-solid fa-keyboard rail-icon"></i>
+          <span class="rail-label">Mapper</span>
         </button>
         <button type="button" class="rail-item" data-focusable data-nav-group="rail" data-tab="settings">
           <i class="fa-solid fa-sliders rail-icon"></i>
@@ -109,6 +105,7 @@
   <!-- Core Scripts -->
   <script src="js/core/dom.js"></script>
   <script src="js/core/tizen-keys.js"></script>
+  <script src="js/core/keymap.js"></script>
   <script src="js/core/toast.js"></script>
   <script src="js/core/focus-manager.js"></script>
   <script src="js/core/bridge.js"></script>
@@ -119,6 +116,7 @@
   <script src="js/views/logs.js"></script>
   <script src="js/views/diagnostics.js"></script>
   <script src="js/views/remote-tester.js"></script>
+  <script src="js/views/mapper.js"></script>
   <script src="js/views/settings.js"></script>
 
   <!-- App -->

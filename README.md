@@ -29,9 +29,13 @@
 | :---: | :---: |
 | <img src="docs/screenshots/diagnostics.png" alt="Diagnostics" width="100%" /> | <img src="docs/screenshots/logs.png" alt="Logs" width="100%" /> |
 
-| Remote Tester | Settings |
+| Remote Tester | Button Mapper |
 | :---: | :---: |
-| <img src="docs/screenshots/remote-tester.png" alt="Remote Tester" width="100%" /> | <img src="docs/screenshots/settings.png" alt="Settings" width="100%" /> |
+| <img src="docs/screenshots/remote-tester.png" alt="Remote Tester" width="100%" /> | <img src="docs/screenshots/mapper.png" alt="Button Mapper" width="100%" /> |
+
+| Settings |
+| :---: |
+| <img src="docs/screenshots/settings.png" alt="Settings" width="50%" /> |
 
 ---
 
@@ -53,6 +57,7 @@ Samsung TV Developer Mode only trusts one hardcoded IP at a time. When you set *
 - **Developer Controls** — configurable listen port (`26102`), editable upstream target (`127.0.0.1:26101`), max concurrent sessions (`4` / `8` / `16` / `Unlimited`), auto-off timer (`15m` / `30m` / `1h` / `Never`), Kill All, live logs with copy support, and OLED-safe idle screen.
 - **Diagnostics & Toolbox** — Tizen version, model, local IPs, resolution, viewport, DPR, aspect ratio, color gamut, memory/storage, loopback `sdbd` probe, HTTP latency, 1 MB speed test, DNS lookup, local TV port scanner (`26101`, proxy, `8001`, `8002`, `8080`, `9080`), and quick-copy `sdb` commands.
 - **Remote Tester** — physical remote inspector showing `KeyPressedName`, `KeyCode`, normalized action, state/source, and history. Color & Back keys are captured without exiting or firing shortcuts; D-pad + OK navigate normally.
+- **Button Mapper** — remap color, media, Info, or any captured custom remote key to Mercury actions (`Start / Stop Proxy`, `Kill All`, `Idle Screen`, `Test TV`, `Run Checks`, `Copy IP:Port`, tabs, `Exit`, etc.) with persistent storage, live hint-bar updates, and protected D-pad/OK navigation.
 - **Clean 10-Foot TV UI** — **Google Sans Flex** variable font everywhere (`tabular-nums`), anodized titanium dark palette, bundled Font Awesome Free icons, zero blue focus outlines, and deterministic D-pad navigation.
 - **Zero Mock Code in `.tpk`** — desktop preview mock lives in `preview/mock-bridge.js` and is excluded from all Tizen builds.
 

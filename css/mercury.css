@@ -18,43 +18,7 @@
   display: flex;
   flex-direction: column;
   padding: 1.65rem 0.95rem 1.35rem;
-  gap: 1.3rem;
-}
-
-.rail-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.15rem 0.5rem 0.95rem;
-}
-
-.rail-logo {
-  width: 3.1rem;
-  height: 3.1rem;
-  border-radius: 0.72rem;
-  flex-shrink: 0;
-}
-
-.rail-brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-
-.rail-title {
-  font-size: 1.42rem;
-  font-weight: 750;
-  font-variation-settings: "wght" 750;
-  letter-spacing: -0.025em;
-}
-
-.rail-sub {
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--ink-muted);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  margin-top: 0.12rem;
+  gap: 1.1rem;
 }
 
 .rail-nav {
@@ -686,6 +650,68 @@
   font-variation-settings: "wght" 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.025em;
+}
+
+/* ---- BUTTON MAPPER PICKER ---- */
+.picker-dialog {
+  width: min(50rem, 92vw);
+}
+
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.55rem;
+  max-height: 24rem;
+  padding-right: 0.25rem;
+}
+
+.picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.62rem 1.1rem;
+  border-radius: var(--r-md);
+  border: 2.5px solid transparent;
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-size: 1.04rem;
+  font-weight: 600;
+  font-variation-settings: "wght" 600;
+  text-align: left;
+}
+
+.picker-item.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-variation-settings: "wght" 700;
+}
+
+.picker-item:hover,
+.picker-item.is-focused {
+  background: var(--bg-hover);
+  color: #ffffff;
+  border-color: var(--line-focus);
+}
+
+.picker-item.active:hover,
+.picker-item.active.is-focused {
+  background: #ffffff;
+  color: #080a0d;
+}
+
+.capture-box {
+  padding: 1.7rem 1.5rem;
+  border-radius: var(--r-lg);
+  background: var(--bg-input);
+  border: 1.5px dashed var(--line-strong);
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 650;
+  font-variation-settings: "wght" 650;
+  color: var(--ink-primary);
 }
 
 /* ---- OLED IDLE SCREEN ---- */

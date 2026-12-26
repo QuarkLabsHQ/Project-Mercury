@@ -70,12 +70,12 @@ window.Mercury = window.Mercury || {};
       bar.innerHTML =
         '<span class="hint-item"><span class="hint-key">D-pad + OK</span>Navigate</span>' +
         '<span class="hint-item">Color &amp; Back buttons are captured for testing</span>';
-    } else {
+    } else if (Mercury.keymap) {
       bar.innerHTML =
-        '<span class="hint-item"><span class="hint-dot red"></span>Start / Stop</span>' +
-        '<span class="hint-item"><span class="hint-dot green"></span>Idle Screen</span>' +
-        '<span class="hint-item"><span class="hint-dot yellow"></span>Test Connection</span>' +
-        '<span class="hint-item"><span class="hint-dot blue"></span>Proxy</span>' +
+        '<span class="hint-item"><span class="hint-dot red"></span>' + Mercury.keymap.getShortLabelForKey("red") + '</span>' +
+        '<span class="hint-item"><span class="hint-dot green"></span>' + Mercury.keymap.getShortLabelForKey("green") + '</span>' +
+        '<span class="hint-item"><span class="hint-dot yellow"></span>' + Mercury.keymap.getShortLabelForKey("yellow") + '</span>' +
+        '<span class="hint-item"><span class="hint-dot blue"></span>' + Mercury.keymap.getShortLabelForKey("blue") + '</span>' +
         '<span class="hint-item"><span class="hint-key">Return</span>Back</span>';
     }
   }
@@ -113,8 +113,79 @@ window.Mercury = window.Mercury || {};
       },
       enterIdle: enterIdle,
       openDeviceModal: openDeviceModal,
-      openResetConfirm: openResetConfirm
+      openResetConfirm: openResetConfirm,
+      refreshHintBar: updateHintBar,
+      openActionPicker: openMapperActionPicker,
+      startKeyCapture: startKeyCapture
     };
+  }
+
+  function openMapperActionPicker(binding) {
+    if (!Mercury.views.mapper) return;
+    activeModalType = "mapper-picker";
+    Mercury.views.mapper.openActionPicker(binding, function (picked) {
+      closeModal();
+      updateHintBar();
+      if (picked) Mercury.toast.show(binding.label + " -> " + picked.shortLabel, "ok");
+      if (activeTab === "mapper") renderActiveView(false);
+    });
+  }
+
+  function startKeyCapture() {
+    var layer = document.getElementById("modal-layer");
+    if (!layer) return;
+    activeModalType = "key-capture";
+    clear(layer);
+
+    var cancelBtn = el("button", { type: "button", className: "m3-btn m3-btn-ghost", "data-focusable": true, onClick: closeModal }, "Cancel");
+
+    layer.appendChild(el("div", { className: "m3-dialog" }, [
+      el("div", { className: "m3-dialog-header" }, [
+        el("h3", { text: "Bind Remote Key" }),
+        el("span", { className: "tag warn", text: "Listening" })
+      ]),
+      el("div", { className: "capture-box", text: "Press any remote button now..." }),
+      el("p", { className: "m3-dialog-desc", text: "D-pad and OK stay reserved for navigation. Press Cancel or Back to exit." }),
+      el("div", { className: "m3-dialog-actions" }, [cancelBtn])
+    ]));
+
+    layer.classList.remove("hidden");
+    Mercury.focus.setFocus(cancelBtn, false);
+  }
+
+  function executeMappedTarget(targetId) {
+    if (!targetId || targetId === "none") return false;
+    if (targetId === "toggle_proxy" && state) {
+      Mercury.bridge.send({ action: state.running ? "stopProxy" : "startProxy" });
+      return true;
+    }
+    if (targetId === "kill_all") {
+      Mercury.bridge.send({ action: "killAll" });
+      if (state && state.running) Mercury.bridge.send({ action: "stopProxy" });
+      return true;
+    }
+    if (targetId === "enter_idle") { enterIdle(); return true; }
+    if (targetId === "probe_sdb") { Mercury.bridge.send({ action: "probeSdb" }); return true; }
+    if (targetId === "run_diagnostics") {
+      setTab("diagnostics");
+      diagnosticsRunning = true;
+      renderActiveView(false);
+      Mercury.bridge.send({ action: "runDiagnostics" });
+      return true;
+    }
+    if (targetId === "copy_address") {
+      var ip = (state && state.localIps && state.localIps.length) ? state.localIps[0].ip : "<TV_IP>";
+      var addr = ip + ":" + ((state && state.listenPort) ? state.listenPort : 26102);
+      Mercury.dom.copyText(addr, function (ok) { Mercury.toast.show(ok ? "Copied " + addr : addr, ok ? "ok" : "info"); });
+      return true;
+    }
+    if (targetId === "clear_logs") { Mercury.bridge.send({ action: "clearLogs" }); return true; }
+    if (targetId === "exit_app") { Mercury.keys.exitApp(); return true; }
+    if (targetId.indexOf("tab_") === 0) {
+      var t = targetId.slice(4);
+      if (Mercury.views[t]) { setTab(t); return true; }
+    }
+    return false;
   }
 
   function renderActiveView(resetScroll) {
@@ -299,7 +370,9 @@ window.Mercury = window.Mercury || {};
         (prev.sessions ? prev.sessions.length : 0) === (state.sessions ? state.sessions.length : 0);
 
       if (activeTab === "proxy" && sameStructure && Mercury.views.proxy.updateLive(getContext())) return;
-      if ((activeTab === "logs" || activeTab === "remote" || activeTab === "settings") && sameStructure) return;
+      if (activeTab === "logs" || activeTab === "remote" || activeTab === "mapper" || activeTab === "settings") {
+        if (sameStructure) return;
+      }
       renderActiveView(false);
     } else if (type === "systemInfo") {
       systemInfo = payload;
@@ -346,6 +419,26 @@ window.Mercury = window.Mercury || {};
 
     if (idleActive) { exitIdle(); return; }
 
+    // Interactive Button Mapper "Press key to bind" modal capture
+    if (activeModalType === "key-capture") {
+      if (action === "back") { closeModal(); return; }
+      if (action === "left" || action === "right" || action === "up" || action === "down") {
+        Mercury.focus.move(action);
+        return;
+      }
+      if (action === "enter") {
+        Mercury.focus.activate();
+        return;
+      }
+      if (Mercury.keymap) {
+        var added = Mercury.keymap.addOrUpdateCustom(info.keyName || ("Key " + info.keyCode), info.keyCode || 0, "none");
+        closeModal();
+        if (activeTab === "mapper") renderActiveView(false);
+        openMapperActionPicker(added);
+      }
+      return;
+    }
+
     // D-pad & OK always navigate cleanly everywhere
     if (action === "left" || action === "right" || action === "up" || action === "down") {
       Mercury.focus.move(action);
@@ -356,7 +449,7 @@ window.Mercury = window.Mercury || {};
       return;
     }
 
-    // In Remote Tester, color & Back keys are captured ONLY (never exit or run shortcuts)
+    // In Remote Tester, color, media & Back keys are captured ONLY (never exit or run mapped shortcuts)
     if (activeTab === "remote" && !activeModalType) {
       return;
     }
@@ -373,13 +466,14 @@ window.Mercury = window.Mercury || {};
       Mercury.keys.exitApp();
       return;
     }
-    if (action === "red" && !activeModalType && state) {
-      Mercury.bridge.send({ action: state.running ? "stopProxy" : "startProxy" });
-      return;
+
+    // Execute user-configured Button Mapper bindings
+    if (!activeModalType && Mercury.keymap) {
+      var target = Mercury.keymap.resolveTarget(info);
+      if (target) {
+        executeMappedTarget(target);
+      }
     }
-    if (action === "green" && !activeModalType) { enterIdle(); return; }
-    if (action === "yellow" && !activeModalType) { Mercury.bridge.send({ action: "probeSdb" }); return; }
-    if (action === "blue" && !activeModalType) { setTab("proxy"); return; }
   }
 
   function handleNativeKey(payload) {
