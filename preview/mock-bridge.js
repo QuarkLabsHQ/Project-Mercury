@@ -56,6 +56,37 @@ window.Mercury = window.Mercury || {};
     ]
   };
 
+  var mockApi = {
+    running: true,
+    port: 26105,
+    popupOnRequest: true,
+    totalRequests: 42,
+    grants: [
+      { token: "mocktok1", name: "Home Assistant", ip: "192.168.1.20", scopes: "read,apps,proxy,system", enabled: true, lastUsedUtc: "" }
+    ],
+    pending: []
+  };
+
+  var mockApps = [
+    { id: "xvvl3S1TT1.TizenTubeStandalone", name: "TizenTube", installed: true },
+    { id: "111299001912", name: "YouTube (Stock)", installed: true },
+    { id: "11101200001", name: "Netflix", installed: true },
+    { id: "3201512006785", name: "Prime Video", installed: true },
+    { id: "3201901017640", name: "Disney+", installed: true },
+    { id: "com.apple.appletv", name: "Apple TV", installed: true },
+    { id: "org.tizen.browser", name: "Web Browser", installed: true },
+    { id: "com.samsung.tv.settings", name: "TV Settings", installed: true },
+    { id: "com.samsung.tv.source", name: "Source / Inputs", installed: true },
+    { id: "com.samsung.tv.home", name: "Smart Hub", installed: true }
+  ];
+
+  var mockRedirects = {
+    enabled: false,
+    status: "Paused",
+    rules: []
+  };
+  var nextRdrId = 1;
+
   var mockPorts = [
     { port: 26101, service: "sdbd", open: true, latencyMs: 1 },
     { port: 26102, service: "Mercury proxy", open: true, latencyMs: 1 },
@@ -225,6 +256,78 @@ window.Mercury = window.Mercury || {};
       setTimeout(function () {
         emit("sdbProbe", { reachable: true, latencyMs: 2, detail: st.targetHost + ":" + st.targetPort + " accepted connection" });
       }, 200);
+    } else if (a === "getInstalledApps") {
+      emit("installedApps", clone(mockApps));
+    } else if (a === "getApiState") {
+      emit("apiState", clone(mockApi));
+    } else if (a === "startApi") {
+      mockApi.running = true;
+      emit("apiState", clone(mockApi));
+    } else if (a === "stopApi") {
+      mockApi.running = false;
+      emit("apiState", clone(mockApi));
+    } else if (a === "setApiPopup") {
+      mockApi.popupOnRequest = !!msg.enabled;
+      emit("apiState", clone(mockApi));
+    } else if (a === "toggleApiGrant") {
+      for (var gi = 0; gi < mockApi.grants.length; gi++) {
+        if (mockApi.grants[gi].token === msg.token) mockApi.grants[gi].enabled = !!msg.enabled;
+      }
+      emit("apiState", clone(mockApi));
+    } else if (a === "revokeApiGrant") {
+      mockApi.grants = mockApi.grants.filter(function (x) { return x.token !== msg.token; });
+      emit("apiState", clone(mockApi));
+    } else if (a === "getRedirects") {
+      emit("redirects", clone(mockRedirects));
+    } else if (a === "setRedirectEnabled") {
+      mockRedirects.enabled = !!msg.enabled;
+      mockRedirects.status = mockRedirects.enabled ? "Watching port 8001" : "Paused";
+      emit("redirects", clone(mockRedirects));
+    } else if (a === "upsertRedirect") {
+      var exist = null;
+      for (var ri = 0; ri < mockRedirects.rules.length; ri++) {
+        if ((msg.id && mockRedirects.rules[ri].id === msg.id) || mockRedirects.rules[ri].sourceAppId === msg.sourceAppId) {
+          exist = mockRedirects.rules[ri];
+          break;
+        }
+      }
+      if (exist) {
+        exist.label = msg.label || (msg.sourceAppId + " -> " + msg.targetAppId);
+        exist.sourceAppId = msg.sourceAppId;
+        exist.targetAppId = msg.targetAppId;
+        exist.enabled = msg.enabled !== false;
+      } else {
+        mockRedirects.rules.push({
+          id: "rdr-" + (nextRdrId++),
+          label: msg.label || (msg.sourceAppId + " -> " + msg.targetAppId),
+          sourceAppId: msg.sourceAppId,
+          targetAppId: msg.targetAppId,
+          enabled: msg.enabled !== false,
+          redirectCount: 0,
+          lastTriggeredUtc: ""
+        });
+      }
+      emit("redirects", clone(mockRedirects));
+    } else if (a === "toggleRedirect") {
+      for (var rt = 0; rt < mockRedirects.rules.length; rt++) {
+        if (mockRedirects.rules[rt].id === msg.id) mockRedirects.rules[rt].enabled = !!msg.enabled;
+      }
+      emit("redirects", clone(mockRedirects));
+    } else if (a === "removeRedirect") {
+      mockRedirects.rules = mockRedirects.rules.filter(function (x) { return x.id !== msg.id; });
+      emit("redirects", clone(mockRedirects));
+    } else if (a === "clearRedirects") {
+      mockRedirects.rules = [];
+      emit("redirects", clone(mockRedirects));
+    } else if (a === "testRedirect") {
+      for (var rx = 0; rx < mockRedirects.rules.length; rx++) {
+        if (mockRedirects.rules[rx].id === msg.id) {
+          mockRedirects.rules[rx].redirectCount += 1;
+          pushLog("ALLOW", "-", "Redirected " + mockRedirects.rules[rx].label + " -> " + mockRedirects.rules[rx].targetAppId + ".");
+        }
+      }
+      emit("toast", { message: "Redirect test triggered", level: "ok" });
+      emit("redirects", clone(mockRedirects));
     } else if (a === "runDiagnostics") {
       setTimeout(function () {
         emit("diagnostics", {
@@ -267,13 +370,19 @@ window.Mercury = window.Mercury || {};
         Mercury.views.remote.recordKey({ keyName: "XF86Red", keyCode: 403, action: "red", state: "down", source: "native-nui" });
         Mercury.views.remote.recordKey({ keyName: "Return", keyCode: 13, action: "enter", state: "down", source: "native-nui" });
       }
-      if (q.indexOf("previewMapper=1") !== -1 && Mercury.keymap) {
-        Mercury.keymap.resetDefaults();
-        Mercury.keymap.addOrUpdateCustom("XF86YouTube", 10290, "app:9Ur5IzDKqV.TizenYouTube", "YouTube");
-        Mercury.keymap.addOrUpdateCustom("XF86Netflix", 10291, "app:org.tizen.netflix-app", "Netflix");
-        Mercury.keymap.addOrUpdateCustom("XF86PrimeVideo", 10292, "app:org.tizen.browser", "Prime Video");
-        Mercury.keymap.addOrUpdateCustom("XF86DisneyPlus", 10293, "app:com.samsung.tv.settings", "Disney+");
-        Mercury.keymap.addOrUpdateCustom("XF86Info", 457, "url:https://github.com", "Info");
+      if (q.indexOf("previewMapper=1") !== -1) {
+        mockRedirects.enabled = true;
+        mockRedirects.status = "Watching port 8001";
+        mockRedirects.rules = [
+          { id: "rdr-1", label: "YouTube -> TizenTube", sourceAppId: "111299001912", targetAppId: "xvvl3S1TT1.TizenTubeStandalone", enabled: true, redirectCount: 14, lastTriggeredUtc: "" },
+          { id: "rdr-2", label: "Netflix -> Web Browser", sourceAppId: "11101200001", targetAppId: "org.tizen.browser", enabled: true, redirectCount: 3, lastTriggeredUtc: "" },
+          { id: "rdr-3", label: "Prime Video -> TV Settings", sourceAppId: "3201512006785", targetAppId: "com.samsung.tv.settings", enabled: false, redirectCount: 0, lastTriggeredUtc: "" }
+        ];
+        emit("redirects", clone(mockRedirects));
+        if (Mercury.keymap) {
+          Mercury.keymap.resetDefaults();
+          Mercury.keymap.addOrUpdateCustom("XF86Info", 457, "url:https://github.com", "Info");
+        }
         if (Mercury.app && typeof Mercury.app.setTab === "function") Mercury.app.setTab("mapper");
       }
     }

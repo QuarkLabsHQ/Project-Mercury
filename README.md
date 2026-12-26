@@ -33,9 +33,9 @@
 | :---: | :---: |
 | <img src="docs/screenshots/remote-tester.png" alt="Remote Tester" width="100%" /> | <img src="docs/screenshots/mapper.png" alt="Button Mapper" width="100%" /> |
 
-| Settings |
-| :---: |
-| <img src="docs/screenshots/settings.png" alt="Settings" width="50%" /> |
+| Settings | Mercury API |
+| :---: | :---: |
+| <img src="docs/screenshots/settings.png" alt="Settings" width="100%" /> | <img src="docs/screenshots/api.png" alt="Mercury API" width="100%" /> |
 
 ---
 
@@ -57,8 +57,11 @@ Samsung TV Developer Mode only trusts one hardcoded IP at a time. When you set *
 - **Developer Controls** — configurable listen port (`26102`), editable upstream target (`127.0.0.1:26101`), max concurrent sessions (`4` / `8` / `16` / `Unlimited`), auto-off timer (`15m` / `30m` / `1h` / `Never`), Kill All, live logs with copy support, and OLED-safe idle screen.
 - **Diagnostics & Toolbox** — Tizen version, model, local IPs, resolution, viewport, DPR, aspect ratio, color gamut, memory/storage, loopback `sdbd` probe, HTTP latency, 1 MB speed test, DNS lookup, local TV port scanner (`26101`, proxy, `8001`, `8002`, `8080`, `9080`), and quick-copy `sdb` commands.
 - **Remote Tester** — physical remote inspector showing `KeyPressedName`, `KeyCode`, normalized action, state/source, and history. Color & Back keys are captured without exiting or firing shortcuts; D-pad + OK navigate normally.
-- **Button Mapper** — remap color, media, Info, system, streaming/partner (`YouTube`, `Netflix`, `Prime Video`, `Disney+`, `Samsung TV Plus`, `Apple TV`, `Hulu`, `Rakuten TV`, `Shodan`, `Browser`), or any captured custom key to Mercury actions or an `AppControl` App ID.
-  > *Platform limitation:* On non-rooted retail Samsung Tizen TVs, firmware intercepts dedicated app-launch keys (`Netflix`, `Prime Video`, `Disney+`, `YouTube`, `Home`, `Power`) at the OS level before third-party apps see them and does not allow system-wide button remapping outside the active app. Mercury captures and remaps **every key** that Tizen delivers to the app.
+- **Button Mapper (`AppRedirectWatcher.cs`)** — watches Samsung TV's local REST API (`port 8001`) every 500ms: when a configured app opens from its remote button (YouTube, Netflix, Prime Video, Disney+, or any installed app picked from the **App List**), Mercury closes it via `DELETE /api/v2/applications/<id>` and launches your chosen target app via `AppControl` (with `POST :8001` fallback). Also supports direct key bindings (**Bind Any Key** or **Pick Button** listing standard Samsung remote buttons) mapped to TV actions: **Open App** (App List picker), **Open TV Settings**, **Open Source / Inputs**, **Go to Smart Hub**, **Open Website**, **Restart TV**, **Power Off TV**, or **Disabled**. Both lists start **empty by default**.
+  > *Includes `application.launch`, `application.info`, and `developer.samsung.com/privilege/network.public` in all manifests for Partner-signed installs (e.g. via Apps2Samsung).*
+- **Mercury Local REST API (`MercuryApiServer.cs`)** — LAN-only HTTP/1.1 JSON API on port `26105` (RFC1918 + loopback) with scoped token auth (`X-Mercury-Token` / `Authorization: Bearer`) and on-TV approval popups:
+  - Public: `GET /api/v1/health`, `POST /api/v1/auth/request`, `GET /api/v1/auth/status?id=`
+  - Authorized: `GET /api/v1/system`, `GET /api/v1/apps`, `GET /api/v1/apps/state?id=`, `POST /api/v1/apps/launch`, `POST /api/v1/apps/close`, `GET /api/v1/proxy`, `POST /api/v1/proxy/start|stop|kill`, `GET|POST /api/v1/redirects`, `GET /api/v1/diagnostics`, `POST /api/v1/power`.
 - **Clean 10-Foot TV UI** — **Google Sans Flex** variable font everywhere (`tabular-nums`), anodized titanium dark palette, bundled Font Awesome Free icons, zero blue focus outlines, and deterministic D-pad navigation.
 - **Zero Mock Code in `.tpk`** — desktop preview mock lives in `preview/mock-bridge.js` and is excluded from all Tizen builds.
 
@@ -66,7 +69,7 @@ Samsung TV Developer Mode only trusts one hardcoded IP at a time. When you set *
 
 ## Supported Tizen Targets
 
-Every manual workflow dispatch publishes unsigned **pre-release** `.tpk` builds across 6 targets:
+Every manual workflow dispatch builds unsigned `.tpk` packages across 6 targets (pre-release by default, or full release with `prerelease=false`):
 
 | Release File | Target Framework | Tizen Version |
 | :--- | :--- | :--- |

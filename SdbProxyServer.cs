@@ -995,6 +995,11 @@ namespace ProjectMercury
             return null;
         }
 
+        public void LogExternal(string action, string ip, string detail)
+        {
+            AddLog(action, ip, detail);
+        }
+
         private void AddLog(string action, string ip, string detail)
         {
             string entryJson = AddLogInternal(action, ip, detail);

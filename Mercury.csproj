@@ -31,6 +31,8 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="SdbProxyServer.cs" />
+    <Compile Include="AppRedirectWatcher.cs" />
+    <Compile Include="MercuryApiServer.cs" />
     <TizenResource Include="shared\res\**\*" />
   </ItemGroup>
 

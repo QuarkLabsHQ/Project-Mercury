@@ -6,6 +6,9 @@ window.Mercury = window.Mercury || {};
   var clear = Mercury.dom.clear;
 
   var state = null;
+  var redirects = { enabled: false, status: "Paused", rules: [] };
+  var apiState = { running: false, port: 26105, popupOnRequest: true, totalRequests: 0, grants: [], pending: [] };
+  var installedApps = [];
   var systemInfo = null;
   var sdbProbe = null;
   var diagnostics = null;
@@ -100,6 +103,9 @@ window.Mercury = window.Mercury || {};
   function getContext() {
     return {
       state: state,
+      redirects: redirects,
+      apiState: apiState,
+      installedApps: installedApps,
       systemInfo: systemInfo,
       sdbProbe: sdbProbe,
       diagnostics: diagnostics,
@@ -112,15 +118,32 @@ window.Mercury = window.Mercury || {};
       openDeviceModal: openDeviceModal,
       openResetConfirm: openResetConfirm,
       refreshHintBar: updateHintBar,
+      startRedirectWizard: startRedirectWizard,
+      startButtonPicker: startButtonPicker,
       openActionPicker: openMapperActionPicker,
       startKeyCapture: startKeyCapture
     };
   }
 
+  function startRedirectWizard() {
+    if (!Mercury.views.mapper) return;
+    activeModalType = "redirect";
+    Mercury.views.mapper.startRedirectWizard(installedApps, function () { closeModal(); });
+  }
+
+  function startButtonPicker() {
+    if (!Mercury.views.mapper) return;
+    activeModalType = "button-picker";
+    Mercury.views.mapper.openRemoteButtonPicker(function (btn) {
+      var added = Mercury.keymap.addOrUpdateCustom(btn.keyName, btn.keyCode, "none", btn.label);
+      openMapperActionPicker(added);
+    }, function () { closeModal(); });
+  }
+
   function openMapperActionPicker(binding) {
     if (!Mercury.views.mapper) return;
     activeModalType = "mapper-picker";
-    Mercury.views.mapper.openActionPicker(binding, function (picked) {
+    Mercury.views.mapper.openActionPicker(binding, installedApps, function (picked) {
       closeModal();
       updateHintBar();
       if (picked) Mercury.toast.show(binding.label + " -> " + picked.shortLabel, "ok");
@@ -177,6 +200,8 @@ window.Mercury = window.Mercury || {};
       return true;
     }
     if (targetId === "clear_logs") { Mercury.bridge.send({ action: "clearLogs" }); return true; }
+    if (targetId === "power_restart") { Mercury.bridge.send({ action: "powerAction", mode: "restart" }); return true; }
+    if (targetId === "power_off") { Mercury.bridge.send({ action: "powerAction", mode: "off" }); return true; }
     if (targetId === "exit_app") { Mercury.keys.exitApp(); return true; }
     if (targetId.indexOf("app:") === 0) {
       Mercury.bridge.send({ action: "launchApp", appId: targetId.slice(4) });
@@ -250,6 +275,34 @@ window.Mercury = window.Mercury || {};
       var activeRail = document.querySelector("#rail-nav .rail-item.active");
       if (activeRail) Mercury.focus.setFocus(activeRail, false);
     }
+  }
+
+  function openApiPermissionModal(req) {
+    var layer = document.getElementById("modal-layer");
+    if (!layer) return;
+    activeModalType = "api-permission";
+    clear(layer);
+
+    function decide(decision) {
+      Mercury.bridge.send({ action: "resolveApiPermission", requestId: req.requestId, decision: decision, scopes: req.scopes || "read,apps,proxy,remote,system" });
+      closeModal();
+    }
+
+    var denyBtn = el("button", { type: "button", className: "m3-btn m3-btn-danger", "data-focusable": true, onClick: function () { decide("deny"); } }, "Deny");
+    var onceBtn = el("button", { type: "button", className: "m3-btn m3-btn-ghost", "data-focusable": true, onClick: function () { decide("allow_once"); } }, "Allow once");
+    var alwaysBtn = el("button", { type: "button", className: "m3-btn m3-btn-primary", "data-focusable": true, onClick: function () { decide("allow_always"); } }, "Always allow");
+
+    layer.appendChild(el("div", { className: "m3-dialog" }, [
+      el("div", { className: "m3-dialog-header" }, [el("h3", { text: "API Access Request" }), el("span", { className: "tag warn", text: "Permission" })]),
+      el("div", { className: "approval-ip-banner" }, [
+        el("span", { className: "approval-ip", style: "font-size:1.7rem;", text: req.name || req.ip }),
+        el("span", { className: "tag muted", text: req.ip })
+      ]),
+      el("p", { className: "m3-dialog-desc", text: "Requested scopes: " + (req.scopes || "read,apps,proxy,remote,system") }),
+      el("div", { className: "m3-dialog-actions" }, [onceBtn, alwaysBtn, denyBtn])
+    ]));
+    layer.classList.remove("hidden");
+    Mercury.focus.setFocus(denyBtn, false);
   }
 
   function showNextApproval() {
@@ -375,10 +428,22 @@ window.Mercury = window.Mercury || {};
         (prev.sessions ? prev.sessions.length : 0) === (state.sessions ? state.sessions.length : 0);
 
       if (activeTab === "proxy" && sameStructure && Mercury.views.proxy.updateLive(getContext())) return;
-      if (activeTab === "logs" || activeTab === "remote" || activeTab === "mapper" || activeTab === "settings") {
+      if (activeTab === "logs" || activeTab === "remote" || activeTab === "mapper" || activeTab === "api" || activeTab === "settings") {
         if (sameStructure) return;
       }
       renderActiveView(false);
+    } else if (type === "redirects") {
+      redirects = payload || { enabled: false, status: "Paused", rules: [] };
+      if (activeTab === "mapper" && !activeModalType) renderActiveView(false);
+    } else if (type === "apiState") {
+      apiState = payload || apiState;
+      if (activeTab === "api" && !activeModalType) renderActiveView(false);
+    } else if (type === "installedApps") {
+      installedApps = Array.isArray(payload) ? payload : [];
+    } else if (type === "apiPermissionRequest") {
+      if (!payload || !payload.requestId) return;
+      if (idleActive) exitIdle();
+      openApiPermissionModal(payload);
     } else if (type === "systemInfo") {
       systemInfo = payload;
       if (activeTab === "diagnostics" || activeTab === "settings") renderActiveView(false);
@@ -519,6 +584,9 @@ window.Mercury = window.Mercury || {};
 
     setTab("proxy");
     Mercury.bridge.send({ action: "getState" });
+    Mercury.bridge.send({ action: "getRedirects" });
+    Mercury.bridge.send({ action: "getApiState" });
+    Mercury.bridge.send({ action: "getInstalledApps" });
     Mercury.bridge.send({ action: "getSystemInfo" });
 
     var firstRail = document.querySelector("#rail-nav .rail-item.active");

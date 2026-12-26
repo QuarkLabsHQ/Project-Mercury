@@ -17,6 +17,8 @@ namespace ProjectMercury
 
         private WebView _webView;
         private SdbProxyServer _proxy;
+        private AppRedirectWatcher _watcher;
+        private MercuryApiServer _api;
         private string _homeUrl;
         private int _screenW = 1920;
         private int _screenH = 1080;
@@ -38,6 +40,26 @@ namespace ProjectMercury
             _proxy.ApprovalRequested += (json) => EmitEvent("approvalRequest", json);
             _proxy.ApprovalResolved += (json) => EmitEvent("approvalResolved", json);
             _proxy.LogAppended += (json) => EmitEvent("log", json);
+
+            _watcher = new AppRedirectWatcher(
+                Current.DirectoryInfo.Data,
+                LaunchAppById,
+                (a, ip, d) => _proxy.LogExternal(a, ip, d)
+            );
+            _watcher.StateChanged += (json) => EmitEvent("redirects", json);
+            _watcher.StartIfEnabled();
+
+            _api = new MercuryApiServer(
+                Current.DirectoryInfo.Data,
+                _proxy,
+                _watcher,
+                BuildSystemInfoJson,
+                LaunchAppById,
+                OpenUrlInBrowser,
+                (a, ip, d) => _proxy.LogExternal(a, ip, d)
+            );
+            _api.StateChanged += (json) => EmitEvent("apiState", json);
+            _api.PermissionRequested += (json) => EmitEvent("apiPermissionRequest", json);
 
 #if NET8_0_OR_GREATER
             var window = Window.Default;
@@ -84,6 +106,16 @@ namespace ProjectMercury
         {
             try
             {
+                if (_api != null)
+                {
+                    _api.Dispose();
+                    _api = null;
+                }
+                if (_watcher != null)
+                {
+                    _watcher.Dispose();
+                    _watcher = null;
+                }
                 if (_proxy != null)
                 {
                     _proxy.Dispose();
@@ -122,6 +154,9 @@ namespace ProjectMercury
         {
             FocusWebView();
             EmitEvent("state", _proxy.GetStateJson());
+            EmitEvent("redirects", _watcher.GetStateJson());
+            EmitEvent("apiState", _api.GetStateJson());
+            EmitEvent("installedApps", MercuryApiServer.GetInstalledAppsJson());
             EmitEvent("systemInfo", BuildSystemInfoJson());
         }
 
@@ -279,6 +314,86 @@ namespace ProjectMercury
                         {
                             string url = SdbProxyServer.ExtractJsonString(raw, "url");
                             OpenUrlInBrowser(url);
+                            break;
+                        }
+                    case "getRedirects":
+                        EmitEvent("redirects", _watcher.GetStateJson());
+                        break;
+                    case "setRedirectEnabled":
+                        _watcher.SetEnabled(SdbProxyServer.ExtractJsonBool(raw, "enabled", false));
+                        break;
+                    case "upsertRedirect":
+                        {
+                            string rid = SdbProxyServer.ExtractJsonString(raw, "id");
+                            string rLabel = SdbProxyServer.ExtractJsonString(raw, "label");
+                            string rSrc = SdbProxyServer.ExtractJsonString(raw, "sourceAppId");
+                            string rDst = SdbProxyServer.ExtractJsonString(raw, "targetAppId");
+                            bool rEn = SdbProxyServer.ExtractJsonBool(raw, "enabled", true);
+                            string rErr;
+                            if (!_watcher.UpsertRule(rid, rLabel, rSrc, rDst, rEn, out rErr))
+                            {
+                                EmitEvent("toast", "{\"message\":\"" + SdbProxyServer.EscapeJson(rErr) + "\",\"level\":\"error\"}");
+                            }
+                            break;
+                        }
+                    case "toggleRedirect":
+                        _watcher.ToggleRule(SdbProxyServer.ExtractJsonString(raw, "id"), SdbProxyServer.ExtractJsonBool(raw, "enabled", true));
+                        break;
+                    case "removeRedirect":
+                        _watcher.RemoveRule(SdbProxyServer.ExtractJsonString(raw, "id"));
+                        break;
+                    case "clearRedirects":
+                        _watcher.ClearRules();
+                        break;
+                    case "testRedirect":
+                        _watcher.TestRule(SdbProxyServer.ExtractJsonString(raw, "id"));
+                        break;
+                    case "getInstalledApps":
+                        EmitEvent("installedApps", MercuryApiServer.GetInstalledAppsJson());
+                        break;
+                    case "getApiState":
+                        EmitEvent("apiState", _api.GetStateJson());
+                        break;
+                    case "startApi":
+                        {
+                            string aErr;
+                            if (!_api.Start(out aErr) && !string.IsNullOrEmpty(aErr))
+                                EmitEvent("toast", "{\"message\":\"" + SdbProxyServer.EscapeJson(aErr) + "\",\"level\":\"error\"}");
+                            break;
+                        }
+                    case "stopApi":
+                        _api.Stop();
+                        break;
+                    case "setApiPort":
+                        {
+                            string aErr;
+                            if (!_api.SetPort(SdbProxyServer.ExtractJsonInt(raw, "port", MercuryApiServer.DefaultPort), out aErr))
+                                EmitEvent("toast", "{\"message\":\"" + SdbProxyServer.EscapeJson(aErr) + "\",\"level\":\"error\"}");
+                            break;
+                        }
+                    case "setApiPopup":
+                        _api.SetPopupOnRequest(SdbProxyServer.ExtractJsonBool(raw, "enabled", true));
+                        break;
+                    case "resolveApiPermission":
+                        _api.ResolvePermission(
+                            SdbProxyServer.ExtractJsonString(raw, "requestId"),
+                            SdbProxyServer.ExtractJsonString(raw, "decision") ?? "deny",
+                            SdbProxyServer.ExtractJsonString(raw, "scopes") ?? "read,apps,proxy,remote,system");
+                        break;
+                    case "toggleApiGrant":
+                        _api.ToggleGrant(SdbProxyServer.ExtractJsonString(raw, "token"), SdbProxyServer.ExtractJsonBool(raw, "enabled", true));
+                        break;
+                    case "revokeApiGrant":
+                        _api.RevokeGrant(SdbProxyServer.ExtractJsonString(raw, "token"));
+                        break;
+                    case "powerAction":
+                        {
+                            bool isRestart = SdbProxyServer.ExtractJsonString(raw, "mode") == "restart";
+                            bool ok = MercuryApiServer.SendPowerCommand(isRestart);
+                            if (!ok)
+                            {
+                                EmitEvent("toast", "{\"message\":\"TV firmware blocks direct " + (isRestart ? "restart" : "power off") + " from third-party apps.\",\"level\":\"warning\"}");
+                            }
                             break;
                         }
                     case "exit":
