@@ -2,13 +2,26 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>tizen60</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">tizen60</TargetFramework>
     <RootNamespace>ProjectMercury</RootNamespace>
     <AssemblyName>ProjectMercury</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TizenPackageId>com.quarklabs.mercury</TizenPackageId>
-    <TizenManifestFile>tizen-manifest-tizen55.xml</TizenManifestFile>
     <TizenCreateTpkOnBuild>true</TizenCreateTpkOnBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'tizen40'">
+    <DefineConstants>$(DefineConstants);TIZEN4_0</DefineConstants>
+    <TizenManifestFile>tizen-manifest-tizen4.xml</TizenManifestFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'tizen50'">
+    <DefineConstants>$(DefineConstants);TIZEN5_0</DefineConstants>
+    <TizenManifestFile>tizen-manifest-tizen5.xml</TizenManifestFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'tizen60'">
+    <TizenManifestFile>tizen-manifest-tizen55.xml</TizenManifestFile>
   </PropertyGroup>
 
   <ItemGroup>

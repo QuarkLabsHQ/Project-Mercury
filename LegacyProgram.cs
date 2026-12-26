@@ -200,6 +200,20 @@ namespace ProjectMercury
                 {
                     _proxy.SetAutoOffMinutes(SdbProxyServer.ExtractJsonInt(raw, "minutes", 30));
                 }
+                else if (action == "setUpstream")
+                {
+                    string uHost = SdbProxyServer.ExtractJsonString(raw, "host") ?? SdbProxyServer.TargetHost;
+                    int uPort = SdbProxyServer.ExtractJsonInt(raw, "port", SdbProxyServer.TargetPort);
+                    string err;
+                    if (!_proxy.SetUpstreamTarget(uHost, uPort, out err))
+                    {
+                        EmitEvent("toast", "{\"message\":\"" + SdbProxyServer.EscapeJson(err) + "\",\"level\":\"error\"}");
+                    }
+                }
+                else if (action == "setMaxSessions")
+                {
+                    _proxy.SetMaxSessions(SdbProxyServer.ExtractJsonInt(raw, "limit", 8));
+                }
                 else if (action == "resolveApproval")
                 {
                     string reqId = SdbProxyServer.ExtractJsonString(raw, "requestId");
@@ -244,7 +258,7 @@ namespace ProjectMercury
                 {
                     Task.Run(async () =>
                     {
-                        string res = await SdbProxyServer.ProbeLocalSdbAsync(SdbProxyServer.TargetHost, SdbProxyServer.TargetPort, 1500).ConfigureAwait(false);
+                        string res = await SdbProxyServer.ProbeLocalSdbAsync(_proxy.UpstreamHost, _proxy.UpstreamPort, 1500).ConfigureAwait(false);
                         EmitEvent("sdbProbe", res);
                     });
                 }
@@ -252,7 +266,7 @@ namespace ProjectMercury
                 {
                     Task.Run(async () =>
                     {
-                        string res = await SdbProxyServer.RunDiagnosticsAsync().ConfigureAwait(false);
+                        string res = await SdbProxyServer.RunDiagnosticsAsync(_proxy.UpstreamHost, _proxy.UpstreamPort, _proxy.ListenPort).ConfigureAwait(false);
                         EmitEvent("diagnostics", res);
                     });
                 }
@@ -309,9 +323,17 @@ namespace ProjectMercury
             }
             ipsJson.Append("]");
 
+            var hostTarget = "Tizen Legacy (ElmSharp)";
+#if TIZEN4_0
+            hostTarget = "Tizen 4.0 (tizen40)";
+#elif TIZEN5_0
+            hostTarget = "Tizen 5.0 (tizen50)";
+#else
+            hostTarget = "Tizen 5.5-6.5 (tizen60)";
+#endif
             return "{" +
                 "\"isNative\":true" +
-                ",\"hostTarget\":\"Tizen 5.5-7 (tizen60 / ElmSharp)\"" +
+                ",\"hostTarget\":\"" + SdbProxyServer.EscapeJson(hostTarget) + "\"" +
                 ",\"tizenVersion\":\"" + SdbProxyServer.EscapeJson(tizenVer) + "\"" +
                 ",\"platformName\":\"" + SdbProxyServer.EscapeJson(platformName) + "\"" +
                 ",\"manufacturer\":\"" + SdbProxyServer.EscapeJson(manufacturer) + "\"" +

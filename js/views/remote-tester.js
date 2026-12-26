@@ -1,4 +1,4 @@
-/* Remote Keycode Tester — Physical TV Remote Monitor Only (No Digital Remote) */
+/* Physical Remote Keycode Tester — D-pad/OK navigate; color & Back keys captured only */
 window.Mercury = window.Mercury || {};
 Mercury.views = Mercury.views || {};
 
@@ -8,9 +8,11 @@ Mercury.views = Mercury.views || {};
 
   var lastEvent = null;
   var history = [];
+  var totalCount = 0;
 
   function recordKey(info) {
     if (!info) return;
+    totalCount += 1;
     lastEvent = {
       time: Mercury.dom.nowTimeSec(),
       keyName: info.keyName || "(unknown)",
@@ -20,103 +22,98 @@ Mercury.views = Mercury.views || {};
       source: info.source || "dom"
     };
     history.unshift(lastEvent);
-    if (history.length > 24) history.pop();
+    if (history.length > 30) history.pop();
 
     var kName = document.getElementById("rt-keyname");
     var kCode = document.getElementById("rt-keycode");
     var kAction = document.getElementById("rt-action");
     var kState = document.getElementById("rt-state");
+    var kCount = document.getElementById("rt-count");
     if (kName) kName.textContent = lastEvent.keyName;
     if (kCode) kCode.textContent = String(lastEvent.keyCode);
     if (kAction) kAction.textContent = lastEvent.action;
     if (kState) kState.textContent = lastEvent.state + " · " + lastEvent.source;
+    if (kCount) kCount.textContent = totalCount + " presses";
 
     var list = document.getElementById("rt-history-list");
-    if (list) {
-      renderHistoryRows(list);
-    }
+    if (list) renderHistoryRows(list);
   }
 
   function renderHistoryRows(list) {
     clear(list);
     if (!history.length) {
       list.appendChild(el("div", {
-        className: "empty-compact",
-        text: "Press any button on your Samsung TV remote to inspect KeyPressedName, KeyCode, and normalized action."
+        className: "empty-line",
+        text: "Press any button on your TV remote. Color and Back keys are captured here without triggering shortcuts."
       }));
       return;
     }
     for (var i = 0; i < history.length; i++) {
       var h = history[i];
-      list.appendChild(el("div", { className: "key-history-row" }, [
-        el("span", { style: "color:var(--md-sys-color-secondary);", text: h.time }),
+      list.appendChild(el("div", { className: "rt-hist-row" }, [
+        el("span", { style: "color:var(--ink-muted);", text: h.time }),
         el("span", { style: "font-weight:700;font-variation-settings:'wght' 700;", text: h.keyName }),
-        el("span", { style: "font-weight:700;font-variation-settings:'wght' 700;", text: String(h.keyCode) }),
-        el("span", { className: "badge " + (h.action === "unmapped" ? "neutral" : "ok"), text: h.action }),
-        el("span", { style: "color:var(--md-sys-color-on-surface-variant);", text: h.state + " · " + h.source })
+        el("span", { style: "font-weight:650;font-variation-settings:'wght' 650;", text: String(h.keyCode) }),
+        el("span", { className: "tag " + (h.action === "unmapped" ? "muted" : "ok"), text: h.action }),
+        el("span", { style: "color:var(--ink-secondary);", text: h.state + " · " + h.source })
       ]));
     }
   }
 
   function render(container) {
     clear(container);
-    var root = el("div", { className: "remote-monitor" });
-
     var cur = lastEvent || { keyName: "—", keyCode: "—", action: "—", state: "waiting", source: "remote" };
+    var root = el("div", { className: "stack" });
 
-    var heroCard = el("section", { className: "key-hero-card" }, [
-      el("div", { className: "hg-card-header" }, [
-        el("h3", { className: "hg-card-title" }, [el("i", { className: "fa-solid fa-wave-square" }), "Last Remote Key Event"]),
+    root.appendChild(el("section", { className: "remote-hero" }, [
+      el("div", { className: "rt-cell" }, [
+        el("span", { className: "rt-lbl", text: "KeyPressedName" }),
+        el("span", { className: "rt-val", id: "rt-keyname", text: cur.keyName })
+      ]),
+      el("div", { className: "rt-cell" }, [
+        el("span", { className: "rt-lbl", text: "KeyCode" }),
+        el("span", { className: "rt-val", id: "rt-keycode", text: String(cur.keyCode) })
+      ]),
+      el("div", { className: "rt-cell" }, [
+        el("span", { className: "rt-lbl", text: "Action" }),
+        el("span", { className: "rt-val mid", id: "rt-action", text: cur.action })
+      ]),
+      el("div", { className: "rt-cell" }, [
+        el("span", { className: "rt-lbl", text: "State / Source" }),
+        el("span", { className: "rt-val mid", id: "rt-state", text: cur.state + " · " + cur.source })
+      ])
+    ]));
+
+    var list = el("div", { className: "row-list scroll-y", style: "max-height:24rem;", id: "rt-history-list" });
+    renderHistoryRows(list);
+
+    root.appendChild(el("section", { className: "panel" }, [
+      el("div", { className: "panel-head" }, [
+        el("div", { style: "display:flex;align-items:center;gap:0.75rem;" }, [
+          el("h3", { className: "panel-title", text: "Recent Key Events" }),
+          el("span", { className: "tag muted", id: "rt-count", text: totalCount + " presses" })
+        ]),
         el("button", {
           type: "button",
-          className: "m3-btn m3-btn-outlined m3-btn-sm",
+          className: "m3-btn m3-btn-ghost m3-btn-sm",
           "data-focusable": true,
           onClick: function () {
             history = [];
             lastEvent = null;
+            totalCount = 0;
             render(container);
           }
-        }, [el("i", { className: "fa-solid fa-broom" }), "Clear History"])
+        }, "Clear")
       ]),
-      el("div", { className: "key-hero-grid" }, [
-        el("div", { className: "key-big-tile" }, [
-          el("span", { className: "kv-label", text: "KeyPressedName" }),
-          el("span", { className: "key-big-value", id: "rt-keyname", text: cur.keyName })
-        ]),
-        el("div", { className: "key-big-tile" }, [
-          el("span", { className: "kv-label", text: "KeyCode" }),
-          el("span", { className: "key-big-value", id: "rt-keycode", text: String(cur.keyCode) })
-        ]),
-        el("div", { className: "key-big-tile" }, [
-          el("span", { className: "kv-label", text: "Normalized Action" }),
-          el("span", { className: "key-big-value sub", id: "rt-action", text: cur.action })
-        ]),
-        el("div", { className: "key-big-tile" }, [
-          el("span", { className: "kv-label", text: "Event State" }),
-          el("span", { className: "key-big-value sub", id: "rt-state", text: cur.state + " · " + cur.source })
-        ])
-      ])
-    ]);
-    root.appendChild(heroCard);
-
-    var histList = el("div", { className: "key-history-list scroll-y", id: "rt-history-list" });
-    renderHistoryRows(histList);
-
-    var histCard = el("section", { className: "hg-card" }, [
-      el("div", { className: "hg-card-header" }, [
-        el("h3", { className: "hg-card-title" }, [el("i", { className: "fa-solid fa-clock-rotate-left" }), "Recent Key Events"]),
-        el("span", { className: "badge neutral", text: "160MS DEDUP" })
-      ]),
-      histList
-    ]);
-    root.appendChild(histCard);
+      list
+    ]));
 
     container.appendChild(root);
   }
 
   Mercury.views.remote = {
     title: "Remote Tester",
-    subtitle: "Press any physical Samsung TV remote key to inspect its native event readout",
+    subtitle: "Color & Back keys are captured here — use D-pad + OK to navigate",
     render: render,
     recordKey: recordKey
   };

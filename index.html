@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mercury — Tizen SDB LAN Proxy &amp; Diagnostics</title>
+  <title>Mercury — Developer Mode Proxy</title>
   <link rel="stylesheet" href="assets/fonts/google-sans-flex.css" />
   <link rel="stylesheet" href="assets/fontawesome/css/all.min.css" />
   <link rel="stylesheet" href="css/base.css" />
@@ -11,10 +11,10 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Left Material 3 Expressive Navigation Rail -->
+    <!-- Left Navigation Rail -->
     <aside class="nav-rail" aria-label="Primary navigation">
       <div class="rail-brand">
-        <img src="assets/mercury-logo.svg" alt="Mercury Hg" class="rail-logo" />
+        <img src="assets/mercury-logo.svg" alt="Mercury" class="rail-logo" />
         <div class="rail-brand-text">
           <span class="rail-title">Mercury</span>
           <span class="rail-sub">Hg &middot; 80</span>
@@ -23,53 +23,53 @@
 
       <nav class="rail-nav" id="rail-nav">
         <button type="button" class="rail-item active" data-focusable data-nav-group="rail" data-tab="proxy">
-          <span class="rail-indicator"><i class="fa-solid fa-shield-halved"></i></span>
+          <i class="fa-solid fa-shield-halved rail-icon"></i>
           <span class="rail-label">Proxy</span>
         </button>
         <button type="button" class="rail-item" data-focusable data-nav-group="rail" data-tab="devices">
-          <span class="rail-indicator"><i class="fa-solid fa-laptop"></i></span>
+          <i class="fa-solid fa-laptop rail-icon"></i>
           <span class="rail-label">Devices</span>
         </button>
         <button type="button" class="rail-item" data-focusable data-nav-group="rail" data-tab="logs">
-          <span class="rail-indicator"><i class="fa-solid fa-list-ul"></i></span>
+          <i class="fa-solid fa-list-ul rail-icon"></i>
           <span class="rail-label">Logs</span>
         </button>
         <button type="button" class="rail-item" data-focusable data-nav-group="rail" data-tab="diagnostics">
-          <span class="rail-indicator"><i class="fa-solid fa-heart-pulse"></i></span>
+          <i class="fa-solid fa-stethoscope rail-icon"></i>
           <span class="rail-label">Diagnostics</span>
         </button>
         <button type="button" class="rail-item" data-focusable data-nav-group="rail" data-tab="remote">
-          <span class="rail-indicator"><i class="fa-solid fa-gamepad"></i></span>
-          <span class="rail-label">Remote Tester</span>
+          <i class="fa-solid fa-gamepad rail-icon"></i>
+          <span class="rail-label">Remote</span>
         </button>
         <button type="button" class="rail-item" data-focusable data-nav-group="rail" data-tab="settings">
-          <span class="rail-indicator"><i class="fa-solid fa-sliders"></i></span>
+          <i class="fa-solid fa-sliders rail-icon"></i>
           <span class="rail-label">Settings</span>
         </button>
       </nav>
 
       <div class="rail-footer">
-        <div id="rail-status-pill" class="rail-status-pill is-off">
+        <div id="rail-status-pill" class="rail-status">
           <span class="status-dot"></span>
-          <span id="rail-status-text">OFF</span>
+          <span id="rail-status-text">Off</span>
         </div>
-        <div id="rail-clock" class="rail-clock">--:--</div>
+        <div id="rail-clock" class="rail-clock tabular">--:--</div>
       </div>
     </aside>
 
-    <!-- Main Content Viewport -->
+    <!-- Main Stage -->
     <main class="main-stage">
       <header class="stage-header">
         <div class="stage-heading">
-          <h1 id="page-title">SDB LAN Proxy</h1>
-          <p id="page-subtitle">Controlled multi-device Developer Mode access on 127.0.0.1:26101</p>
+          <h1 id="page-title">Proxy</h1>
+          <p id="page-subtitle">Share TV Developer Mode across your local network</p>
         </div>
         <div class="stage-header-actions">
-          <button type="button" class="m3-btn m3-btn-tonal" id="header-idle-btn" data-focusable data-nav-group="header">
+          <button type="button" class="m3-btn m3-btn-ghost" id="header-idle-btn" data-focusable data-nav-group="header">
             <i class="fa-solid fa-moon"></i>
-            <span>OLED Idle</span>
+            <span>Idle</span>
           </button>
-          <button type="button" class="m3-icon-btn" id="header-exit-btn" title="Exit Mercury" aria-label="Exit Mercury" data-focusable data-nav-group="header">
+          <button type="button" class="m3-icon-btn" id="header-exit-btn" title="Exit" aria-label="Exit Mercury" data-focusable data-nav-group="header">
             <i class="fa-solid fa-power-off"></i>
           </button>
         </div>
@@ -77,42 +77,41 @@
 
       <div id="view-container" class="view-container scroll-y"></div>
 
-      <footer class="hint-bar" aria-label="Remote shortcuts">
+      <footer class="hint-bar" id="hint-bar" aria-label="Remote shortcuts">
         <span class="hint-item"><span class="hint-dot red"></span>Start / Stop</span>
-        <span class="hint-item"><span class="hint-dot green"></span>OLED Idle</span>
-        <span class="hint-item"><span class="hint-dot yellow"></span>Run Probe</span>
-        <span class="hint-item"><span class="hint-dot blue"></span>Proxy Home</span>
-        <span class="hint-item"><span class="hint-key">Return</span>Back / Exit</span>
+        <span class="hint-item"><span class="hint-dot green"></span>Idle Screen</span>
+        <span class="hint-item"><span class="hint-dot yellow"></span>Test Connection</span>
+        <span class="hint-item"><span class="hint-dot blue"></span>Proxy</span>
+        <span class="hint-item"><span class="hint-key">Return</span>Back</span>
       </footer>
     </main>
   </div>
 
-  <!-- On-TV Approval / Device / Confirm Modal Layer -->
+  <!-- Modal Layer -->
   <div id="modal-layer" class="modal-layer hidden" role="dialog" aria-modal="true"></div>
 
-  <!-- OLED-Safe Idle Screen Overlay -->
-  <div id="idle-overlay" class="idle-overlay hidden" role="button" tabindex="0" aria-label="Wake from OLED idle screen">
+  <!-- OLED Idle Screen Overlay -->
+  <div id="idle-overlay" class="idle-overlay hidden" role="button" tabindex="0" aria-label="Wake from idle screen">
     <div id="idle-drift" class="idle-drift">
-      <div class="idle-badge">
+      <div class="idle-status">
         <span id="idle-dot" class="status-dot"></span>
-        <span class="idle-symbol">Hg</span>
-        <span id="idle-state-label">PROXY STOPPED</span>
+        <span id="idle-state-label">Proxy stopped</span>
       </div>
-      <div id="idle-clock" class="idle-clock">--:--</div>
-      <div id="idle-detail" class="idle-detail">Listening port :26102 &middot; 0 active sessions</div>
-      <div class="idle-wake">Press any remote button to wake</div>
+      <div id="idle-clock" class="idle-clock tabular">--:--</div>
+      <div id="idle-detail" class="idle-detail tabular">Port 26102 &middot; 0 active</div>
+      <div class="idle-wake">Press any key to wake</div>
     </div>
   </div>
 
-  <!-- M3 Snackbar / Toast Layer -->
+  <!-- Toast Layer -->
   <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
 
-  <!-- Core Scripts (Chromium 69 / Tizen 5.5–10 safe) -->
+  <!-- Core Scripts -->
   <script src="js/core/dom.js"></script>
   <script src="js/core/tizen-keys.js"></script>
   <script src="js/core/toast.js"></script>
   <script src="js/core/focus-manager.js"></script>
-  <script src="js/core/mock-bridge.js"></script>
+  <script src="js/core/bridge.js"></script>
 
   <!-- Views -->
   <script src="js/views/proxy.js"></script>
@@ -122,7 +121,7 @@
   <script src="js/views/remote-tester.js"></script>
   <script src="js/views/settings.js"></script>
 
-  <!-- Bootstrap -->
+  <!-- App -->
   <script src="js/app.js"></script>
 </body>
 </html>

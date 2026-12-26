@@ -1,4 +1,4 @@
-/* Devices Access List View — 10-foot TV optimized */
+/* Devices View — Clean Hairline Rows */
 window.Mercury = window.Mercury || {};
 Mercury.views = Mercury.views || {};
 
@@ -11,84 +11,81 @@ Mercury.views = Mercury.views || {};
     var st = ctx.state || {};
     var devices = st.devices || [];
 
-    var root = el("div", { className: "proxy-layout" });
+    var root = el("div", { className: "stack" });
 
-    var headerCard = el("section", { className: "hg-card" }, [
-      el("div", { className: "hg-card-header" }, [
+    var panel = el("section", { className: "panel" }, [
+      el("div", { className: "panel-head" }, [
         el("div", {}, [
-          el("h3", { className: "hg-card-title" }, [el("i", { className: "fa-solid fa-laptop" }), "Saved LAN Devices"]),
-          el("p", {
-            className: "hg-card-sub",
-            text: "Persisted labels, allow/block rules, and enable toggles. Active mode: " + (st.mode || "whitelist").toUpperCase() + "."
-          })
+          el("h3", { className: "panel-title", text: "Saved Devices" }),
+          el("p", { className: "panel-sub", text: devices.length + " saved · Active mode: " + (st.mode || "whitelist").toUpperCase() })
         ]),
-        el("div", { className: "hg-row-actions" }, [
-          el("button", {
-            type: "button",
-            className: "m3-btn m3-btn-filled",
-            "data-focusable": true,
-            onClick: function () { ctx.openDeviceModal(null); }
-          }, [el("i", { className: "fa-solid fa-plus" }), "Add Device"])
-        ])
+        el("button", {
+          type: "button",
+          className: "m3-btn m3-btn-primary",
+          "data-focusable": true,
+          onClick: function () { ctx.openDeviceModal(null); }
+        }, [el("i", { className: "fa-solid fa-plus" }), "Add Device"])
       ])
     ]);
-    root.appendChild(headerCard);
 
-    var listCard = el("section", { className: "hg-card" });
-    var list = el("div", { className: "hg-list" });
-
+    var list = el("div", { className: "row-list" });
     if (!devices.length) {
       list.appendChild(el("div", {
-        className: "empty-compact",
-        text: "No devices saved yet. In Whitelist mode, unknown LAN IPs prompt an on-TV approval popup."
+        className: "empty-line",
+        text: "No devices yet. Unknown devices on your network will ask for approval on TV."
       }));
     } else {
       for (var i = 0; i < devices.length; i++) {
         (function (d) {
           var isBlock = d.rule === "block";
-          var toggleBtn = el("button", {
-            type: "button",
-            className: "m3-switch",
-            role: "switch",
-            "aria-checked": d.enabled ? "true" : "false",
-            "aria-label": "Toggle " + (d.label || d.ip),
-            "data-focusable": true,
-            onClick: function () {
-              Mercury.bridge.send({ action: "toggleDevice", ip: d.ip, enabled: !d.enabled });
-            }
-          });
-
-          list.appendChild(el("div", { className: "hg-row" }, [
-            el("div", { className: "hg-row-left" }, [
-              el("div", { className: "hg-row-icon" }, [
-                el("i", { className: isBlock ? "fa-solid fa-ban" : "fa-solid fa-laptop" })
-              ]),
-              el("div", { className: "hg-row-info" }, [
-                el("div", { style: "display:flex;align-items:center;gap:0.65rem;" }, [
-                  el("span", { className: "hg-row-title", text: d.label || d.ip }),
-                  el("span", {
-                    className: "badge " + (d.enabled ? (isBlock ? "error" : "ok") : "neutral"),
-                    text: d.enabled ? (isBlock ? "BLOCK" : "ALLOW") : "DISABLED"
-                  })
-                ]),
+          list.appendChild(el("div", { className: "list-row" }, [
+            el("div", { className: "list-row-left" }, [
+              el("div", { className: "list-row-title-line" }, [
+                el("span", { className: "list-row-title", text: d.label || d.ip }),
                 el("span", {
-                  className: "hg-row-sub",
-                  text: d.ip + (d.lastSeenUtc ? " · last seen " + d.lastSeenUtc.slice(11, 19) + " UTC" : " · never seen")
+                  className: "tag " + (d.enabled ? (isBlock ? "err" : "ok") : "muted"),
+                  text: d.enabled ? (isBlock ? "Blocked" : "Allowed") : "Off"
                 })
-              ])
+              ]),
+              el("span", {
+                className: "list-row-sub",
+                text: d.ip + (d.lastSeenUtc ? " · Last seen " + d.lastSeenUtc.slice(11, 19) + " UTC" : " · Not connected yet")
+              })
             ]),
-            el("div", { className: "hg-row-actions" }, [
-              toggleBtn,
+            el("div", { className: "list-row-actions" }, [
               el("button", {
                 type: "button",
-                className: "m3-btn m3-btn-tonal m3-btn-sm",
+                className: "m3-switch",
+                role: "switch",
+                "aria-checked": d.enabled ? "true" : "false",
+                "aria-label": "Toggle " + (d.label || d.ip),
+                "data-focusable": true,
+                onClick: function () { Mercury.bridge.send({ action: "toggleDevice", ip: d.ip, enabled: !d.enabled }); }
+              }),
+              el("button", {
+                type: "button",
+                className: "m3-btn m3-btn-ghost m3-btn-sm",
+                "data-focusable": true,
+                onClick: function () {
+                  Mercury.bridge.send({
+                    action: "upsertDevice",
+                    ip: d.ip,
+                    label: d.label || d.ip,
+                    rule: isBlock ? "allow" : "block",
+                    enabled: d.enabled
+                  });
+                }
+              }, isBlock ? "Allow" : "Block"),
+              el("button", {
+                type: "button",
+                className: "m3-btn m3-btn-sm",
                 "data-focusable": true,
                 onClick: function () { ctx.openDeviceModal(d); }
-              }, [el("i", { className: "fa-solid fa-pen" }), "Edit"]),
+              }, "Edit"),
               el("button", {
                 type: "button",
                 className: "m3-icon-btn sm",
-                title: "Remove device",
+                title: "Remove",
                 "aria-label": "Remove " + (d.label || d.ip),
                 "data-focusable": true,
                 onClick: function () { Mercury.bridge.send({ action: "removeDevice", ip: d.ip }); }
@@ -99,14 +96,14 @@ Mercury.views = Mercury.views || {};
       }
     }
 
-    listCard.appendChild(list);
-    root.appendChild(listCard);
+    panel.appendChild(list);
+    root.appendChild(panel);
     container.appendChild(root);
   }
 
   Mercury.views.devices = {
     title: "Devices",
-    subtitle: "Manage friendly labels, whitelist/blacklist rules, and per-IP enable toggles",
+    subtitle: "Label, allow, or block devices on your local network",
     render: render
   };
 })();

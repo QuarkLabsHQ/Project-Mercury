@@ -12,12 +12,24 @@
     <TizenCreateTpkOnBuild>true</TizenCreateTpkOnBuild>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net6.0-tizen9.0'">
+    <SupportedOSPlatformVersion>9.0</SupportedOSPlatformVersion>
+    <DefineConstants>$(DefineConstants);TIZEN9_0</DefineConstants>
+    <TizenManifestFile>tizen-manifest-tizen9.xml</TizenManifestFile>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(TargetFramework)' == 'net6.0-tizen8.0'">
     <SupportedOSPlatformVersion>8.0</SupportedOSPlatformVersion>
     <TizenManifestFile>tizen-manifest-tizen8.xml</TizenManifestFile>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(TargetFramework)' != 'net6.0-tizen8.0'">
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net6.0-tizen7.0'">
+    <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
+    <DefineConstants>$(DefineConstants);TIZEN7_0</DefineConstants>
+    <TizenManifestFile>tizen-manifest-tizen7.xml</TizenManifestFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-tizen'">
     <SupportedOSPlatformVersion>10.0</SupportedOSPlatformVersion>
     <TizenManifestFile>tizen-manifest.xml</TizenManifestFile>
   </PropertyGroup>

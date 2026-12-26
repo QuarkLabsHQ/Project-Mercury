@@ -138,6 +138,9 @@ namespace ProjectMercury
         // Safe startup defaults: proxy OFF, Whitelist with empty device list.
         private bool _isRunning;
         private int _listenPort = DefaultListenPort;
+        private string _targetHost = TargetHost;
+        private int _targetPort = TargetPort;
+        private int _maxSessions = 8; // 0 = unlimited
         private AccessMode _mode = AccessMode.Whitelist;
         private int _autoOffMinutes = 30; // 15 | 30 | 60 | 0 (never)
         private string _lastError = "";
@@ -165,6 +168,21 @@ namespace ProjectMercury
         public int AutoOffMinutes
         {
             get { lock (_lock) return _autoOffMinutes; }
+        }
+
+        public string UpstreamHost
+        {
+            get { lock (_lock) return _targetHost; }
+        }
+
+        public int UpstreamPort
+        {
+            get { lock (_lock) return _targetPort; }
+        }
+
+        public int MaxSessions
+        {
+            get { lock (_lock) return _maxSessions; }
         }
 
         public SdbProxyServer(string dataDir)
@@ -203,9 +221,9 @@ namespace ProjectMercury
                 _lastError = "";
             }
 
-            if (port < 1024 || port > 65535 || port == TargetPort)
+            if (port < 1024 || port > 65535 || port == _targetPort)
             {
-                error = "Invalid listen port. Choose 1024-65535 (excluding 26101, which is bound by sdbd).";
+                error = "Choose a port between 1024 and 65535 that differs from the upstream port (" + _targetPort.ToString(CultureInfo.InvariantCulture) + ").";
                 lock (_lock) { _lastError = error; }
                 AddLog("DROP", "-", error);
                 RaiseStateChanged();
@@ -244,7 +262,7 @@ namespace ProjectMercury
                 ResetAutoOffTimerLocked(autoOffMin);
             }
 
-            AddLog("INFO", "-", "Proxy started on 0.0.0.0:" + port.ToString(CultureInfo.InvariantCulture) + " -> " + TargetHost + ":" + TargetPort.ToString(CultureInfo.InvariantCulture) + " (" + ModeToString(_mode) + ").");
+            AddLog("INFO", "-", "Listening on 0.0.0.0:" + port.ToString(CultureInfo.InvariantCulture) + " -> " + _targetHost + ":" + _targetPort.ToString(CultureInfo.InvariantCulture) + " (" + ModeToString(_mode) + ").");
             RaiseStateChanged();
 
             Task.Run(() => AcceptLoopAsync(listener, cts.Token));
@@ -342,6 +360,44 @@ namespace ProjectMercury
             return true;
         }
 
+        public bool SetUpstreamTarget(string host, int port, out string error)
+        {
+            error = "";
+            string h = string.IsNullOrWhiteSpace(host) ? TargetHost : host.Trim();
+            if (h.Length > 64 || port < 1 || port > 65535)
+            {
+                error = "Enter a valid upstream host and port (1–65535).";
+                return false;
+            }
+            lock (_lock)
+            {
+                if (port == _listenPort && (h == "127.0.0.1" || string.Equals(h, "localhost", StringComparison.OrdinalIgnoreCase)))
+                {
+                    error = "Upstream port cannot match the proxy listen port on loopback.";
+                    return false;
+                }
+                _targetHost = h;
+                _targetPort = port;
+                SaveConfigLocked();
+            }
+            AddLog("INFO", "-", "Upstream target set to " + h + ":" + port.ToString(CultureInfo.InvariantCulture) + ".");
+            RaiseStateChanged();
+            return true;
+        }
+
+        public void SetMaxSessions(int limit)
+        {
+            if (limit < 0) limit = 0;
+            if (limit > 64) limit = 64;
+            lock (_lock)
+            {
+                _maxSessions = limit;
+                SaveConfigLocked();
+            }
+            AddLog("INFO", "-", "Max concurrent sessions set to " + (limit == 0 ? "Unlimited" : limit.ToString(CultureInfo.InvariantCulture)) + ".");
+            RaiseStateChanged();
+        }
+
         public void SetMode(string modeStr)
         {
             AccessMode next = ParseMode(modeStr);
@@ -371,9 +427,11 @@ namespace ProjectMercury
         public bool SetListenPort(int port, out string error)
         {
             error = "";
-            if (port < 1024 || port > 65535 || port == TargetPort)
+            int curTargetPort;
+            lock (_lock) { curTargetPort = _targetPort; }
+            if (port < 1024 || port > 65535 || port == curTargetPort)
             {
-                error = "Port must be between 1024 and 65535 and cannot be 26101 (reserved by sdbd).";
+                error = "Port must be 1024–65535 and cannot match the upstream port (" + curTargetPort.ToString(CultureInfo.InvariantCulture) + ").";
                 return false;
             }
 
@@ -394,6 +452,44 @@ namespace ProjectMercury
             }
             RaiseStateChanged();
             return true;
+        }
+
+        public bool SetUpstreamTarget(string host, int port, out string error)
+        {
+            error = "";
+            string h = string.IsNullOrWhiteSpace(host) ? TargetHost : host.Trim();
+            if (h.Length > 64 || port < 1 || port > 65535)
+            {
+                error = "Enter a valid upstream host and port (1–65535).";
+                return false;
+            }
+            lock (_lock)
+            {
+                if (port == _listenPort && (h == "127.0.0.1" || string.Equals(h, "localhost", StringComparison.OrdinalIgnoreCase)))
+                {
+                    error = "Upstream port cannot match the proxy listen port on loopback.";
+                    return false;
+                }
+                _targetHost = h;
+                _targetPort = port;
+                SaveConfigLocked();
+            }
+            AddLog("INFO", "-", "Upstream target set to " + h + ":" + port.ToString(CultureInfo.InvariantCulture) + ".");
+            RaiseStateChanged();
+            return true;
+        }
+
+        public void SetMaxSessions(int limit)
+        {
+            if (limit < 0) limit = 0;
+            if (limit > 64) limit = 64;
+            lock (_lock)
+            {
+                _maxSessions = limit;
+                SaveConfigLocked();
+            }
+            AddLog("INFO", "-", "Max concurrent sessions set to " + (limit == 0 ? "Unlimited" : limit.ToString(CultureInfo.InvariantCulture)) + ".");
+            RaiseStateChanged();
         }
 
         public void SetAutoOffMinutes(int minutes)
@@ -508,6 +604,44 @@ namespace ProjectMercury
             return true;
         }
 
+        public bool SetUpstreamTarget(string host, int port, out string error)
+        {
+            error = "";
+            string h = string.IsNullOrWhiteSpace(host) ? TargetHost : host.Trim();
+            if (h.Length > 64 || port < 1 || port > 65535)
+            {
+                error = "Enter a valid upstream host and port (1–65535).";
+                return false;
+            }
+            lock (_lock)
+            {
+                if (port == _listenPort && (h == "127.0.0.1" || string.Equals(h, "localhost", StringComparison.OrdinalIgnoreCase)))
+                {
+                    error = "Upstream port cannot match the proxy listen port on loopback.";
+                    return false;
+                }
+                _targetHost = h;
+                _targetPort = port;
+                SaveConfigLocked();
+            }
+            AddLog("INFO", "-", "Upstream target set to " + h + ":" + port.ToString(CultureInfo.InvariantCulture) + ".");
+            RaiseStateChanged();
+            return true;
+        }
+
+        public void SetMaxSessions(int limit)
+        {
+            if (limit < 0) limit = 0;
+            if (limit > 64) limit = 64;
+            lock (_lock)
+            {
+                _maxSessions = limit;
+                SaveConfigLocked();
+            }
+            AddLog("INFO", "-", "Max concurrent sessions set to " + (limit == 0 ? "Unlimited" : limit.ToString(CultureInfo.InvariantCulture)) + ".");
+            RaiseStateChanged();
+        }
+
         public bool ToggleDevice(string ip, bool enabled)
         {
             string normalizedIp = NormalizeIpString(ip);
@@ -521,6 +655,44 @@ namespace ProjectMercury
             }
             RaiseStateChanged();
             return true;
+        }
+
+        public bool SetUpstreamTarget(string host, int port, out string error)
+        {
+            error = "";
+            string h = string.IsNullOrWhiteSpace(host) ? TargetHost : host.Trim();
+            if (h.Length > 64 || port < 1 || port > 65535)
+            {
+                error = "Enter a valid upstream host and port (1–65535).";
+                return false;
+            }
+            lock (_lock)
+            {
+                if (port == _listenPort && (h == "127.0.0.1" || string.Equals(h, "localhost", StringComparison.OrdinalIgnoreCase)))
+                {
+                    error = "Upstream port cannot match the proxy listen port on loopback.";
+                    return false;
+                }
+                _targetHost = h;
+                _targetPort = port;
+                SaveConfigLocked();
+            }
+            AddLog("INFO", "-", "Upstream target set to " + h + ":" + port.ToString(CultureInfo.InvariantCulture) + ".");
+            RaiseStateChanged();
+            return true;
+        }
+
+        public void SetMaxSessions(int limit)
+        {
+            if (limit < 0) limit = 0;
+            if (limit > 64) limit = 64;
+            lock (_lock)
+            {
+                _maxSessions = limit;
+                SaveConfigLocked();
+            }
+            AddLog("INFO", "-", "Max concurrent sessions set to " + (limit == 0 ? "Unlimited" : limit.ToString(CultureInfo.InvariantCulture)) + ".");
+            RaiseStateChanged();
         }
 
         public bool RemoveDevice(string ip)
@@ -564,6 +736,9 @@ namespace ProjectMercury
             lock (_lock)
             {
                 _listenPort = DefaultListenPort;
+                _targetHost = TargetHost;
+                _targetPort = TargetPort;
+                _maxSessions = 8;
                 _mode = AccessMode.Whitelist;
                 _autoOffMinutes = 30;
                 _devices.Clear();
@@ -642,10 +817,26 @@ namespace ProjectMercury
 
                 AccessMode mode;
                 DeviceEntry device;
+                int maxSess;
+                int activeCount;
+                string upHost;
+                int upPort;
                 lock (_lock)
                 {
                     mode = _mode;
                     device = FindDeviceLocked(clientIp);
+                    maxSess = _maxSessions;
+                    activeCount = _sessions.Count;
+                    upHost = _targetHost;
+                    upPort = _targetPort;
+                }
+
+                if (maxSess > 0 && activeCount >= maxSess)
+                {
+                    IncrementBlocked();
+                    AddLog("DROP", clientIp, "Session limit reached (" + maxSess.ToString(CultureInfo.InvariantCulture) + ").");
+                    SafeClose(client);
+                    return;
                 }
 
                 if (mode == AccessMode.Blacklist)
@@ -702,12 +893,12 @@ namespace ProjectMercury
                 upstream.NoDelay = true;
                 try
                 {
-                    var connectTask = upstream.ConnectAsync(TargetHost, TargetPort);
+                    var connectTask = upstream.ConnectAsync(upHost, upPort);
                     var completed = await Task.WhenAny(connectTask, Task.Delay(3500, serverCt)).ConfigureAwait(false);
                     if (completed != connectTask)
                     {
                         SafeClose(upstream);
-                        AddLog("DROP", clientIp, "Timeout connecting to local sdbd (127.0.0.1:26101).");
+                        AddLog("DROP", clientIp, "Timeout connecting to " + upHost + ":" + upPort.ToString(CultureInfo.InvariantCulture) + ".");
                         SafeClose(client);
                         return;
                     }
@@ -716,7 +907,7 @@ namespace ProjectMercury
                 catch (Exception ex)
                 {
                     SafeClose(upstream);
-                    AddLog("DROP", clientIp, "Local sdbd unreachable (127.0.0.1:26101): " + ex.Message);
+                    AddLog("DROP", clientIp, "Upstream unreachable (" + upHost + ":" + upPort.ToString(CultureInfo.InvariantCulture) + "): " + ex.Message);
                     SafeClose(client);
                     return;
                 }
@@ -731,7 +922,7 @@ namespace ProjectMercury
                     _totalConnectionsAllowed++;
                 }
 
-                AddLog("ALLOW", clientIp, "Session #" + sid.ToString(CultureInfo.InvariantCulture) + " connected (:" + clientPort.ToString(CultureInfo.InvariantCulture) + " -> 127.0.0.1:26101).");
+                AddLog("ALLOW", clientIp, "Session #" + sid.ToString(CultureInfo.InvariantCulture) + " connected (:" + clientPort.ToString(CultureInfo.InvariantCulture) + " -> " + upHost + ":" + upPort.ToString(CultureInfo.InvariantCulture) + ").");
                 RaiseStateChanged();
 
                 using (var linked = CancellationTokenSource.CreateLinkedTokenSource(serverCt, session.Cts.Token))
@@ -997,8 +1188,9 @@ namespace ProjectMercury
                 sb.Append("{");
                 sb.Append("\"running\":").Append(_isRunning ? "true" : "false");
                 sb.Append(",\"listenPort\":").Append(_listenPort.ToString(CultureInfo.InvariantCulture));
-                sb.Append(",\"targetHost\":\"").Append(TargetHost).Append("\"");
-                sb.Append(",\"targetPort\":").Append(TargetPort.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"targetHost\":\"").Append(EscapeJson(_targetHost)).Append("\"");
+                sb.Append(",\"targetPort\":").Append(_targetPort.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"maxSessions\":").Append(_maxSessions.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"mode\":\"").Append(ModeToString(_mode)).Append("\"");
                 sb.Append(",\"autoOffMinutes\":").Append(_autoOffMinutes.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"autoOffRemainingSec\":").Append(remainingSec.ToString(CultureInfo.InvariantCulture));
@@ -1097,7 +1289,16 @@ namespace ProjectMercury
                 if (string.IsNullOrWhiteSpace(raw)) return;
 
                 int port = ExtractJsonInt(raw, "listenPort", DefaultListenPort);
-                if (port >= 1024 && port <= 65535 && port != TargetPort) _listenPort = port;
+                if (port >= 1024 && port <= 65535) _listenPort = port;
+
+                string upHost = ExtractJsonString(raw, "targetHost");
+                if (!string.IsNullOrWhiteSpace(upHost)) _targetHost = upHost.Trim();
+
+                int upPort = ExtractJsonInt(raw, "targetPort", TargetPort);
+                if (upPort >= 1 && upPort <= 65535) _targetPort = upPort;
+
+                int maxSess = ExtractJsonInt(raw, "maxSessions", 8);
+                if (maxSess >= 0 && maxSess <= 64) _maxSessions = maxSess;
 
                 string modeStr = ExtractJsonString(raw, "mode");
                 if (!string.IsNullOrEmpty(modeStr)) _mode = ParseMode(modeStr);
@@ -1142,6 +1343,9 @@ namespace ProjectMercury
                 var sb = new StringBuilder(1024);
                 sb.Append("{");
                 sb.Append("\"listenPort\":").Append(_listenPort.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"targetHost\":\"").Append(EscapeJson(_targetHost)).Append("\"");
+                sb.Append(",\"targetPort\":").Append(_targetPort.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"maxSessions\":").Append(_maxSessions.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"mode\":\"").Append(ModeToString(_mode)).Append("\"");
                 sb.Append(",\"autoOffMinutes\":").Append(_autoOffMinutes.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"devices\":[");
@@ -1219,27 +1423,62 @@ namespace ProjectMercury
             return result;
         }
 
-        public static async Task<string> RunDiagnosticsAsync()
+        public static async Task<string> RunDiagnosticsAsync(string upstreamHost, int upstreamPort, int listenPort)
         {
-            var sdbTask = ProbeLocalSdbAsync(TargetHost, TargetPort, 1500);
+            var sdbTask = ProbeLocalSdbAsync(string.IsNullOrWhiteSpace(upstreamHost) ? TargetHost : upstreamHost, upstreamPort > 0 ? upstreamPort : TargetPort, 1500);
             var dnsTask = ProbeDnsAsync("www.samsung.com");
             var pingTask = ProbeHttpPingAsync("https://www.gstatic.com/generate_204");
             var speedTask = ProbeDownloadSpeedAsync("https://speed.cloudflare.com/__down?bytes=1048576");
+            var portsTask = ScanLocalPortsAsync(listenPort > 0 ? listenPort : DefaultListenPort);
 
-            await Task.WhenAll(sdbTask, dnsTask, pingTask, speedTask).ConfigureAwait(false);
-
-            var sdb = sdbTask.Result;
-            var dns = dnsTask.Result;
-            var ping = pingTask.Result;
-            var speed = speedTask.Result;
+            await Task.WhenAll(sdbTask, dnsTask, pingTask, speedTask, portsTask).ConfigureAwait(false);
 
             return "{" +
                 "\"checkedAt\":\"" + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "\"" +
-                ",\"sdb\":" + sdb +
-                ",\"dns\":" + dns +
-                ",\"httpPing\":" + ping +
-                ",\"speed\":" + speed +
+                ",\"sdb\":" + sdbTask.Result +
+                ",\"dns\":" + dnsTask.Result +
+                ",\"httpPing\":" + pingTask.Result +
+                ",\"speed\":" + speedTask.Result +
+                ",\"ports\":" + portsTask.Result +
                 "}";
+        }
+
+        public static async Task<string> ScanLocalPortsAsync(int proxyPort)
+        {
+            var ports = new int[] { 26101, proxyPort, 8001, 8002, 8080, 9080 };
+            var labels = new string[] { "sdbd", "Mercury proxy", "SmartView WS", "SmartView WSS", "Local HTTP", "DIAL / Cast" };
+            var tasks = new Task<string>[ports.Length];
+            for (int i = 0; i < ports.Length; i++)
+            {
+                int p = ports[i];
+                string lbl = labels[i];
+                tasks[i] = Task.Run(async () =>
+                {
+                    var sw = Stopwatch.StartNew();
+                    bool open = false;
+                    try
+                    {
+                        using (var c = new TcpClient())
+                        {
+                            var t = c.ConnectAsync("127.0.0.1", p);
+                            var done = await Task.WhenAny(t, Task.Delay(350)).ConfigureAwait(false);
+                            if (done == t)
+                            {
+                                await t.ConfigureAwait(false);
+                                open = true;
+                            }
+                        }
+                    }
+                    catch { }
+                    sw.Stop();
+                    return "{\"port\":" + p.ToString(CultureInfo.InvariantCulture) +
+                           ",\"service\":\"" + EscapeJson(lbl) +
+                           "\",\"open\":" + (open ? "true" : "false") +
+                           ",\"latencyMs\":" + sw.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + "}";
+                });
+            }
+            var results = await Task.WhenAll(tasks).ConfigureAwait(false);
+            return "[" + string.Join(",", results) + "]";
         }
 
         public static async Task<string> ProbeLocalSdbAsync(string host, int port, int timeoutMs)

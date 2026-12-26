@@ -201,6 +201,20 @@ namespace ProjectMercury
                     case "setAutoOff":
                         _proxy.SetAutoOffMinutes(SdbProxyServer.ExtractJsonInt(raw, "minutes", 30));
                         break;
+                    case "setUpstream":
+                        {
+                            string uHost = SdbProxyServer.ExtractJsonString(raw, "host") ?? SdbProxyServer.TargetHost;
+                            int uPort = SdbProxyServer.ExtractJsonInt(raw, "port", SdbProxyServer.TargetPort);
+                            string err;
+                            if (!_proxy.SetUpstreamTarget(uHost, uPort, out err))
+                            {
+                                EmitEvent("toast", "{\"message\":\"" + SdbProxyServer.EscapeJson(err) + "\",\"level\":\"error\"}");
+                            }
+                            break;
+                        }
+                    case "setMaxSessions":
+                        _proxy.SetMaxSessions(SdbProxyServer.ExtractJsonInt(raw, "limit", 8));
+                        break;
                     case "resolveApproval":
                         {
                             string reqId = SdbProxyServer.ExtractJsonString(raw, "requestId");
@@ -244,14 +258,14 @@ namespace ProjectMercury
                     case "probeSdb":
                         Task.Run(async () =>
                         {
-                            string res = await SdbProxyServer.ProbeLocalSdbAsync(SdbProxyServer.TargetHost, SdbProxyServer.TargetPort, 1500).ConfigureAwait(false);
+                            string res = await SdbProxyServer.ProbeLocalSdbAsync(_proxy.UpstreamHost, _proxy.UpstreamPort, 1500).ConfigureAwait(false);
                             EmitEvent("sdbProbe", res);
                         });
                         break;
                     case "runDiagnostics":
                         Task.Run(async () =>
                         {
-                            string res = await SdbProxyServer.RunDiagnosticsAsync().ConfigureAwait(false);
+                            string res = await SdbProxyServer.RunDiagnosticsAsync(_proxy.UpstreamHost, _proxy.UpstreamPort, _proxy.ListenPort).ConfigureAwait(false);
                             EmitEvent("diagnostics", res);
                         });
                         break;
@@ -302,8 +316,12 @@ namespace ProjectMercury
             string target =
 #if NET8_0_OR_GREATER
                 "Tizen 10+ (net8.0-tizen)";
+#elif TIZEN9_0
+                "Tizen 9.0 (net6.0-tizen9.0)";
+#elif TIZEN7_0
+                "Tizen 7.0 (net6.0-tizen7.0)";
 #else
-                "Tizen 8-9 (net6.0-tizen8.0)";
+                "Tizen 8.0 (net6.0-tizen8.0)";
 #endif
             var ips = SdbProxyServer.GetLocalIpv4Addresses();
             var ipsJson = new System.Text.StringBuilder("[");

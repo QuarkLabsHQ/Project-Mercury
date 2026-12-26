@@ -1,26 +1,31 @@
-/* Spatial 2D D-pad Focus Engine (Zero smooth-scroll for TV performance) */
+/* Deterministic Group-Aware TV D-Pad Focus Manager
+ * - Edge-to-edge band overlap scoring (no jumping right->left!)
+ * - Clean Rail <-> Content handoff
+ * - No mouseover hijacking on scaled buttons (requires real mousemove delta > 4px)
+ * - Instant scroll (zero smooth scroll jitter on TV CPUs)
+ */
 window.Mercury = window.Mercury || {};
 
 (function () {
   var current = null;
+  var lastContentByTab = {};
+  var lastMouseX = -1;
+  var lastMouseY = -1;
 
   function isVisible(el) {
     if (!el || el.disabled) return false;
     if (el.offsetParent === null) return false;
-    var rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
+    var r = el.getBoundingClientRect();
+    return r.width > 1 && r.height > 1;
   }
 
-  function getScopeRoot() {
+  function isModalOpen() {
     var modal = document.getElementById("modal-layer");
-    if (modal && modal.className.indexOf("hidden") === -1) {
-      return modal;
-    }
-    return document.getElementById("app") || document.body;
+    return !!(modal && modal.className.indexOf("hidden") === -1);
   }
 
-  function getCandidates() {
-    var root = getScopeRoot();
+  function listFocusable(root) {
+    if (!root) return [];
     var nodes = root.querySelectorAll("[data-focusable]");
     var out = [];
     for (var i = 0; i < nodes.length; i++) {
@@ -29,32 +34,68 @@ window.Mercury = window.Mercury || {};
     return out;
   }
 
-  function setFocus(el, keepInputCaret) {
+  function getGroup(el) {
+    if (!el) return "content";
+    if (el.dataset && el.dataset.navGroup === "rail") return "rail";
+    if (el.dataset && el.dataset.navGroup === "header") return "header";
+    var modal = document.getElementById("modal-layer");
+    if (modal && modal.contains(el)) return "modal";
+    return "content";
+  }
+
+  function getActiveTabName() {
+    var active = document.querySelector("#rail-nav .rail-item.active");
+    return (active && active.dataset && active.dataset.tab) ? active.dataset.tab : "proxy";
+  }
+
+  function getActiveRailItem() {
+    return document.querySelector("#rail-nav .rail-item.active") || document.querySelector("#rail-nav .rail-item");
+  }
+
+  function setFocus(el, keepCaret) {
     if (!el || !isVisible(el)) return false;
     if (current && current !== el) {
       current.classList.remove("is-focused");
     }
     current = el;
     current.classList.add("is-focused");
-    try {
-      if (keepInputCaret || !Mercury.keys.isTextInput(el)) {
-        el.focus();
-      }
-    } catch (e) {}
 
-    // Instant scroll adjustment for TV frame pacing
+    var grp = getGroup(el);
+    if (grp === "content") {
+      lastContentByTab[getActiveTabName()] = el;
+    }
+
+    try {
+      if (keepCaret || !Mercury.keys.isTextInput(el)) {
+        el.focus({ preventScroll: true });
+      }
+    } catch (e) {
+      try { if (keepCaret || !Mercury.keys.isTextInput(el)) el.focus(); } catch (e2) {}
+    }
+
     var container = document.getElementById("view-container");
     if (container && container.contains(el)) {
-      var cRect = container.getBoundingClientRect();
-      var eRect = el.getBoundingClientRect();
-      var pad = 28;
-      if (eRect.bottom > cRect.bottom - pad) {
-        container.scrollTop += (eRect.bottom - cRect.bottom + pad);
-      } else if (eRect.top < cRect.top + pad) {
-        container.scrollTop -= (cRect.top + pad - eRect.top);
+      var cr = container.getBoundingClientRect();
+      var er = el.getBoundingClientRect();
+      var pad = 32;
+      if (er.bottom > cr.bottom - pad) {
+        container.scrollTop += (er.bottom - cr.bottom + pad);
+      } else if (er.top < cr.top + pad) {
+        container.scrollTop -= (cr.top + pad - er.top);
       }
     }
     return true;
+  }
+
+  function getCurrent() {
+    if (current && isVisible(current)) {
+      if (isModalOpen()) {
+        var m = document.getElementById("modal-layer");
+        return (m && m.contains(current)) ? current : null;
+      }
+      return current;
+    }
+    return null;
   }
 
   function clearFocus() {
@@ -64,72 +105,159 @@ window.Mercury = window.Mercury || {};
     }
   }
 
-  function getCurrent() {
-    if (current && isVisible(current) && getScopeRoot().contains(current)) {
-      return current;
-    }
-    return null;
-  }
-
   function focusFirstIn(rootEl) {
-    var root = rootEl || getScopeRoot();
-    var nodes = root.querySelectorAll("[data-focusable]");
-    for (var i = 0; i < nodes.length; i++) {
-      if (isVisible(nodes[i])) {
-        return setFocus(nodes[i], false);
-      }
-    }
+    var items = listFocusable(rootEl);
+    if (items.length) return setFocus(items[0], false);
     return false;
   }
 
-  function move(dir) {
-    var candidates = getCandidates();
-    if (!candidates.length) return false;
+  function focusTabContent() {
+    var tab = getActiveTabName();
+    var saved = lastContentByTab[tab];
+    if (saved && isVisible(saved)) return setFocus(saved, false);
+    return focusFirstIn(document.getElementById("view-container"));
+  }
 
-    var cur = getCurrent();
-    if (!cur) {
-      return setFocus(candidates[0], false);
-    }
+  function findBestInDirection(cur, candidates, dir) {
+    var a = cur.getBoundingClientRect();
+    var ax = (a.left + a.right) / 2;
+    var ay = (a.top + a.bottom) / 2;
 
-    // If inside text input and pressing left/right, let cursor move inside input.
-    if (Mercury.keys.isTextInput(cur) && document.activeElement === cur && (dir === "left" || dir === "right")) {
-      return false;
-    }
-
-    var curRect = cur.getBoundingClientRect();
-    var cx = curRect.left + curRect.width / 2;
-    var cy = curRect.top + curRect.height / 2;
-
-    var best = null;
-    var bestScore = Infinity;
+    var bestOverlap = null;
+    var bestOverlapScore = Infinity;
+    var bestFallback = null;
+    var bestFallbackScore = Infinity;
 
     for (var i = 0; i < candidates.length; i++) {
       var cand = candidates[i];
       if (cand === cur) continue;
-      var r = cand.getBoundingClientRect();
-      var tx = r.left + r.width / 2;
-      var ty = r.top + r.height / 2;
-      var dx = tx - cx;
-      var dy = ty - cy;
+      var b = cand.getBoundingClientRect();
+      var bx = (b.left + b.right) / 2;
+      var by = (b.top + b.bottom) / 2;
 
-      if (dir === "left" && dx >= -4) continue;
-      if (dir === "right" && dx <= 4) continue;
-      if (dir === "up" && dy >= -4) continue;
-      if (dir === "down" && dy <= 4) continue;
+      var primaryDist = -1;
+      var overlap = 0;
+      var crossDist = 0;
 
-      var primary = (dir === "left" || dir === "right") ? Math.abs(dx) : Math.abs(dy);
-      var cross = (dir === "left" || dir === "right") ? Math.abs(dy) : Math.abs(dx);
+      if (dir === "right") {
+        // Must strictly start further right or center significantly right
+        if (bx <= ax + 8 || b.left < a.left + 8) continue;
+        primaryDist = Math.max(0, b.left - a.right);
+        overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        crossDist = Math.abs(by - ay);
+      } else if (dir === "left") {
+        if (bx >= ax - 8 || b.right > a.right - 8) continue;
+        primaryDist = Math.max(0, a.left - b.right);
+        overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        crossDist = Math.abs(by - ay);
+      } else if (dir === "down") {
+        if (by <= ay + 8 || b.top < a.top + 8) continue;
+        primaryDist = Math.max(0, b.top - a.bottom);
+        overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        crossDist = Math.abs(bx - ax);
+      } else if (dir === "up") {
+        if (by >= ay - 8 || b.bottom > a.bottom - 8) continue;
+        primaryDist = Math.max(0, a.top - b.bottom);
+        overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        crossDist = Math.abs(bx - ax);
+      }
 
-      // Prefer aligned items in the same lane
-      var score = primary + cross * 2.4;
-      if (score < bestScore) {
-        bestScore = score;
-        best = cand;
+      if (overlap > -8) {
+        // Strongly prefer items sharing the exact row/column band
+        var oScore = primaryDist * 1.4 + crossDist * 0.65;
+        if (oScore < bestOverlapScore) {
+          bestOverlapScore = oScore;
+          bestOverlap = cand;
+        }
+      } else {
+        var fScore = primaryDist + crossDist * 2.2;
+        if (fScore < bestFallbackScore) {
+          bestFallbackScore = fScore;
+          bestFallback = cand;
+        }
       }
     }
 
-    if (best) {
-      return setFocus(best, false);
+    return bestOverlap || bestFallback;
+  }
+
+  function move(dir) {
+    // 1. Modal trap
+    if (isModalOpen()) {
+      var modal = document.getElementById("modal-layer");
+      var mItems = listFocusable(modal);
+      if (!mItems.length) return false;
+      var curM = getCurrent();
+      if (!curM) return setFocus(mItems[0], false);
+      if (Mercury.keys.isTextInput(curM) && document.activeElement === curM && (dir === "left" || dir === "right")) return false;
+      var nextM = findBestInDirection(curM, mItems, dir);
+      return nextM ? setFocus(nextM, false) : false;
+    }
+
+    var cur = getCurrent();
+    if (!cur) {
+      var railActive = getActiveRailItem();
+      return railActive ? setFocus(railActive, false) : focusTabContent();
+    }
+
+    if (Mercury.keys.isTextInput(cur) && document.activeElement === cur && (dir === "left" || dir === "right")) {
+      return false;
+    }
+
+    var grp = getGroup(cur);
+
+    // 2. Rail group: strict linear Up/Down, deterministic Right into content
+    if (grp === "rail") {
+      var railItems = listFocusable(document.getElementById("rail-nav"));
+      var idx = railItems.indexOf(cur);
+      if (dir === "up") {
+        return idx > 0 ? setFocus(railItems[idx - 1], false) : false;
+      }
+      if (dir === "down") {
+        return (idx >= 0 && idx < railItems.length - 1) ? setFocus(railItems[idx + 1], false) : false;
+      }
+      if (dir === "right") {
+        if (focusTabContent()) return true;
+        return focusFirstIn(document.querySelector(".stage-header-actions"));
+      }
+      return false; // Left on rail stays put!
+    }
+
+    // 3. Header actions group
+    if (grp === "header") {
+      var hItems = listFocusable(document.querySelector(".stage-header-actions"));
+      if (dir === "left") {
+        var hNextL = findBestInDirection(cur, hItems, "left");
+        if (hNextL) return setFocus(hNextL, false);
+        var ra = getActiveRailItem();
+        return ra ? setFocus(ra, false) : false;
+      }
+      if (dir === "right") {
+        var hNextR = findBestInDirection(cur, hItems, "right");
+        return hNextR ? setFocus(hNextR, false) : false;
+      }
+      if (dir === "down") {
+        return focusTabContent();
+      }
+      return false;
+    }
+
+    // 4. Main content group
+    var contentItems = listFocusable(document.getElementById("view-container"));
+    var nextC = findBestInDirection(cur, contentItems, dir);
+
+    if (nextC) {
+      return setFocus(nextC, false);
+    }
+
+    // Edge handoffs
+    if (dir === "left") {
+      var activeRail = getActiveRailItem();
+      return activeRail ? setFocus(activeRail, false) : false;
+    }
+    if (dir === "up") {
+      var headerBtns = listFocusable(document.querySelector(".stage-header-actions"));
+      if (headerBtns.length) return setFocus(headerBtns[0], false);
     }
     return false;
   }
@@ -145,12 +273,20 @@ window.Mercury = window.Mercury || {};
     return true;
   }
 
-  // Keep hover/click focus visually synchronized without blue rings
-  document.addEventListener("mouseover", function (e) {
-    var target = e.target && e.target.closest ? e.target.closest("[data-focusable]") : null;
-    if (target && isVisible(target) && getScopeRoot().contains(target)) {
-      setFocus(target, false);
+  // Only update focus on genuine pointer movement (delta > 4px), never from button scale transforms
+  document.addEventListener("mousemove", function (e) {
+    if (lastMouseX >= 0 && Math.abs(e.clientX - lastMouseX) < 5 && Math.abs(e.clientY - lastMouseY) < 5) {
+      return;
     }
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    var target = e.target && e.target.closest ? e.target.closest("[data-focusable]") : null;
+    if (!target || !isVisible(target)) return;
+    if (isModalOpen()) {
+      var m = document.getElementById("modal-layer");
+      if (!m || !m.contains(target)) return;
+    }
+    if (target !== current) setFocus(target, false);
   });
 
   Mercury.focus = {
@@ -158,6 +294,7 @@ window.Mercury = window.Mercury || {};
     clearFocus: clearFocus,
     getCurrent: getCurrent,
     focusFirstIn: focusFirstIn,
+    focusTabContent: focusTabContent,
     move: move,
     activate: activate
   };

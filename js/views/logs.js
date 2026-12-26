@@ -1,4 +1,4 @@
-/* Live Connection Logs View */
+/* Connection Logs View — Clean Hairline Stream with Copy Support */
 window.Mercury = window.Mercury || {};
 Mercury.views = Mercury.views || {};
 
@@ -8,14 +8,13 @@ Mercury.views = Mercury.views || {};
 
   var activeFilter = "ALL";
   var autoScroll = true;
+  var FILTERS = ["ALL", "ALLOW", "BLOCK", "DROP", "APPROVE", "DISCONNECT", "INFO"];
 
-  var FILTERS = ["ALL", "ALLOW", "BLOCK", "DROP", "DISCONNECT", "APPROVE", "INFO"];
-
-  function badgeClass(action) {
+  function tagCls(action) {
     if (action === "ALLOW" || action === "APPROVE") return "ok";
-    if (action === "BLOCK") return "error";
+    if (action === "BLOCK") return "err";
     if (action === "DROP") return "warn";
-    return "neutral";
+    return "muted";
   }
 
   function render(container, ctx) {
@@ -23,84 +22,75 @@ Mercury.views = Mercury.views || {};
     var st = ctx.state || {};
     var logs = st.logs || [];
 
-    var root = el("div", {});
+    var root = el("div", { className: "stack" });
 
     var chips = el("div", { className: "chips-row" }, FILTERS.map(function (f) {
       return el("button", {
         type: "button",
-        className: "m3-chip" + (activeFilter === f ? " active" : ""),
+        className: "chip" + (activeFilter === f ? " active" : ""),
         "data-focusable": true,
-        onClick: function () {
-          activeFilter = f;
-          render(container, ctx);
-        }
-      }, f);
+        onClick: function () { activeFilter = f; render(container, ctx); }
+      }, f === "ALL" ? "All" : f.charAt(0) + f.slice(1).toLowerCase());
     }));
 
-    var actions = el("div", { className: "hg-row-actions" }, [
+    var actions = el("div", { className: "list-row-actions" }, [
       el("button", {
         type: "button",
-        className: "m3-btn m3-btn-tonal m3-btn-sm",
+        className: "m3-btn m3-btn-ghost m3-btn-sm",
+        "data-focusable": true,
+        onClick: function () { autoScroll = !autoScroll; render(container, ctx); }
+      }, autoScroll ? "Pause Scroll" : "Resume Scroll"),
+      el("button", {
+        type: "button",
+        className: "m3-btn m3-btn-ghost m3-btn-sm",
         "data-focusable": true,
         onClick: function () {
-          autoScroll = !autoScroll;
-          render(container, ctx);
+          var lines = logs.slice(-80).map(function (r) { return r.time + " [" + r.action + "] " + r.ip + " " + r.detail; }).join("\n");
+          Mercury.dom.copyText(lines, function (ok) { Mercury.toast.show(ok ? "Copied recent logs" : "No logs copied", ok ? "ok" : "info"); });
         }
-      }, [
-        el("i", { className: autoScroll ? "fa-solid fa-arrow-down-short-wide" : "fa-solid fa-pause" }),
-        autoScroll ? "Live Scroll: On" : "Live Scroll: Paused"
-      ]),
+      }, "Copy"),
       el("button", {
         type: "button",
-        className: "m3-btn m3-btn-outlined m3-btn-sm",
+        className: "m3-btn m3-btn-danger m3-btn-sm",
         "data-focusable": true,
         onClick: function () { Mercury.bridge.send({ action: "clearLogs" }); }
-      }, [el("i", { className: "fa-solid fa-broom" }), "Clear"])
+      }, "Clear")
     ]);
 
     root.appendChild(el("div", { className: "logs-toolbar" }, [chips, actions]));
 
-    var panel = el("div", { className: "logs-panel scroll-y", id: "logs-scroll-panel" });
-    var filtered = logs.filter(function (entry) {
-      return activeFilter === "ALL" || entry.action === activeFilter;
-    });
+    var list = el("div", { className: "row-list scroll-y log-list", id: "logs-scroll-panel" });
+    var filtered = logs.filter(function (e) { return activeFilter === "ALL" || e.action === activeFilter; });
 
     if (!filtered.length) {
-      panel.appendChild(el("div", {
-        className: "empty-compact",
-        text: "No log entries match filter: " + activeFilter
-      }));
+      list.appendChild(el("div", { className: "empty-line", text: "No events matching this filter." }));
     } else {
       for (var i = 0; i < filtered.length; i++) {
-        var row = filtered[i];
-        panel.appendChild(el("div", { className: "log-line" }, [
-          el("span", { className: "log-time", text: row.time || "--:--:--" }),
-          el("span", { className: "badge " + badgeClass(row.action), text: row.action || "INFO" }),
-          el("span", { className: "log-ip", text: row.ip || "-" }),
-          el("span", { className: "log-detail", text: row.detail || "" })
+        var r = filtered[i];
+        list.appendChild(el("div", { className: "log-row" }, [
+          el("span", { className: "log-time", text: r.time || "--:--:--" }),
+          el("span", { className: "tag " + tagCls(r.action), text: r.action || "INFO" }),
+          el("span", { className: "log-ip", text: r.ip || "—" }),
+          el("span", { className: "log-detail", text: r.detail || "" })
         ]));
       }
     }
 
-    root.appendChild(panel);
+    root.appendChild(el("section", { className: "panel" }, [list]));
     container.appendChild(root);
-
-    if (autoScroll) {
-      panel.scrollTop = panel.scrollHeight;
-    }
+    if (autoScroll) list.scrollTop = list.scrollHeight;
   }
 
   function appendLog(entry) {
     var panel = document.getElementById("logs-scroll-panel");
     if (!panel || !entry) return false;
     if (activeFilter !== "ALL" && entry.action !== activeFilter) return true;
-    var empty = panel.querySelector(".empty-compact");
+    var empty = panel.querySelector(".empty-line");
     if (empty) empty.parentNode.removeChild(empty);
-
-    panel.appendChild(el("div", { className: "log-line" }, [
+    panel.appendChild(el("div", { className: "log-row" }, [
       el("span", { className: "log-time", text: entry.time || "--:--:--" }),
-      el("span", { className: "badge " + badgeClass(entry.action), text: entry.action || "INFO" }),
-      el("span", { className: "log-ip", text: entry.ip || "-" }),
+      el("span", { className: "tag " + tagCls(entry.action), text: entry.action || "INFO" }),
+      el("span", { className: "log-ip", text: entry.ip || "—" }),
       el("span", { className: "log-detail", text: entry.detail || "" })
     ]));
     if (autoScroll) panel.scrollTop = panel.scrollHeight;
@@ -108,8 +98,8 @@ Mercury.views = Mercury.views || {};
   }
 
   Mercury.views.logs = {
-    title: "Connection Logs",
-    subtitle: "Live scrolling stream of ALLOW, BLOCK, DROP, APPROVE, and DISCONNECT events",
+    title: "Logs",
+    subtitle: "Live connection and access events",
     render: render,
     appendLog: appendLog
   };
